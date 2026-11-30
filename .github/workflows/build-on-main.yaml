@@ -10,6 +10,11 @@ on:
       - src/**
       - helm/**
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Create a tag + GitHub release from this branch (patch an older version, e.g. patch/0.8). Leave unchecked for a dev build."
+        type: boolean
+        default: false
 
   workflow_call:
     secrets:
