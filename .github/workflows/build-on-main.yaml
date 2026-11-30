@@ -30,6 +30,10 @@ on:
       SSO_URL:
         required: true
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 env:
   GAR_ADDRESS: europe-docker.pkg.dev
   NAMESPACE: easytrade
@@ -49,9 +53,11 @@ jobs:
 
   calc-version:
     uses: ./.github/workflows/reusable-calc-version.yaml
+    with:
+      release-branch: ${{ github.event_name == 'workflow_dispatch' && inputs.release && github.ref_name || 'main' }}
 
   build-push-easytrade:
-    if: needs.calc-version.outputs.already-released == 'false'
+    if: needs.calc-version.outputs.skip-build == 'false'
     runs-on: ubuntu-24.04
     needs: calc-version
     outputs:
