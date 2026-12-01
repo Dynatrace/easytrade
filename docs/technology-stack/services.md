@@ -1,6 +1,6 @@
 # Service reference
 
-Twelve directories under `src/`. Four language stacks run in a single deployment.
+Eleven services under `src/`. Four language stacks run in a single deployment.
 
 Every service listens on `8080` internally and exposes `/livez` (liveness) and `/readyz`
 (readiness). `compose.dev.yaml` publishes each on a distinct host port so you can bypass
@@ -15,7 +15,6 @@ nginx during development.
 | `pricing-service`           | Go          | **Gin**, gRPC client                                   | `/pricing-service`           | 8083               |
 | `offerservice`              | TypeScript  | **Express 5**, `@grpc/grpc-js`, OpenFeature, Winston   | `/offerservice`              | 8087               |
 | `credit-card-order-service` | Java 21     | **Spring Boot 4**, Gradle, gRPC client                 | `/credit-card-order-service` | 8091               |
-| `feature-flag-service`      | Go          | **Gin**                                                | `/feature-flag-service`      | 8094               |
 | `background-service`        | Go          | zap, OpenFeature, `client-go`                          | `/background-service`        | 8095               |
 | `db-adapter`                | Go          | **GORM**, gRPC server                                  | —                            | 50051 (gRPC), 8096 |
 | `db`                        | —           | Postgres or MSSQL                                      | —                            | 5432 / 1433        |
@@ -47,7 +46,7 @@ Hosts three of the injected faults:
 [HighCpuUsage](../problem-patterns/high-cpu-usage.md),
 [DbNotResponding](../problem-patterns/db-not-responding.md), and the
 [CreditCardValidation](../problem-patterns/credit-card-validation.md) middleware.
-Depends on `user-service`, `pricing-service`, `feature-flag-service`, and `db-adapter`.
+Depends on `user-service`, `pricing-service`, and `db-adapter`.
 The only service with a test project (xUnit).
 
 ### `user-service` — Go + Gin
@@ -77,12 +76,6 @@ the channel initialises lazily so startup does not wait on `db-adapter`. Accepts
 `application/xml`. Hosts
 [CreditCardMeltdown](../problem-patterns/credit-card-meltdown.md) and
 [CreditCardMemoryLeak](../problem-patterns/credit-card-memory-leak.md).
-
-### `feature-flag-service` — Go + Gin
-
-The switchboard for every problem pattern. Flags live **in memory only** — restarting the
-service resets each one to its environment default. Every other service reads it through
-an OpenFeature client.
 
 ### `background-service` — Go
 
@@ -126,28 +119,32 @@ flowchart TD
     rp --> ps[pricing-service]
     rp --> os[offerservice]
     rp --> cc[credit-card-order-service]
-    rp --> ffs[feature-flag-service]
     rp --> bg[background-service]
 
     bs --> us
     bs --> ps
-    bs --> ffs
+    bs -.-> fm
     bs --> da
     os --> us
-    os --> ffs
+    os -.-> fm
     os --> da
     cc --> bg
-    cc --> ffs
+    cc -.-> fm
     cc --> da
     bg --> os
     bg --> cc
-    bg --> ffs
+    bg -.-> fm
     bg --> da
     us --> da
     ps --> da
 
     da[db-adapter] --> db[("db")]
+    fm[("Dynatrace Feature<br/>Management")]
 ```
+
+Dashed lines are flag evaluations. The four flag-reading services use the Dynatrace
+OpenFeature provider, which syncs flag configuration from Dynatrace Feature Management
+in the background; see [Feature Management setup](../feature-management/index.md).
 
 ## XML-capable services
 

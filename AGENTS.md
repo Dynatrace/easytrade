@@ -2,13 +2,13 @@
 
 ## Repository structure
 
-`src/` contains 12 services grouped by technology, plus `proto/` (shared gRPC contracts,
+`src/` contains 11 services grouped by technology, plus `proto/` (shared gRPC contracts,
 not a service):
 
 | Technology                     | Services                                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------------------------- |
 | Java 21 / Spring Boot / Gradle | `credit-card-order-service`                                                                 |
-| Go / Go Modules                | `background-service`, `db-adapter`, `feature-flag-service`, `pricing-service`, `user-service` |
+| Go / Go Modules                | `background-service`, `db-adapter`, `pricing-service`, `user-service`                         |
 | TypeScript / Node.js / npm     | `frontend`, `loadgen`, `offer-service`                                                      |
 | C# / .NET 10 / NuGet           | `broker-service`                                                                            |
 | Config only (no packages)      | `reverse-proxy` (nginx), `db` (MSSQL and Postgres)                                          |
@@ -45,7 +45,7 @@ Should another Java service be added, bump versions in this block across **all**
 - Pin transitive dependencies using the `overrides` field in `package.json`.
 - Run `npm install` after editing `package.json` to regenerate `package-lock.json`.
 
-#### Go (services: `background-service`, `db-adapter`, `feature-flag-service`, `pricing-service`, `user-service`)
+#### Go (services: `background-service`, `db-adapter`, `pricing-service`, `user-service`)
 
 Go stdlib vulnerabilities are fixed by upgrading the Go toolchain version, not by changing individual module dependencies. Three files must be updated in sync for each service:
 

@@ -38,6 +38,34 @@ flags. Every EasyTrade service uses the same key.
 The services read the key from the `DT_FM_SDK_KEY` environment variable. Treat it as a
 secret: keep it out of version control.
 
+**Kubernetes (Helm).** Put the key in a Secret and point the chart at it:
+
+```bash
+kubectl -n easytrade create secret generic easytrade-feature-management \
+  --from-literal=sdkKey='<your SDK key>'
+helm upgrade --install easytrade helm/easytrade -n easytrade \
+  --set global.featureManagement.existingSecret.name=easytrade-feature-management
+```
+
+Alternatively, `--set global.featureManagement.sdkKey=<your SDK key>` stores it in a
+chart-managed Secret.
+
+The services read the key at startup, so after adding or changing it, restart them:
+
+```bash
+kubectl -n easytrade rollout restart deployment \
+  easytrade-broker-service easytrade-background-service \
+  easytrade-credit-card-order-service easytrade-offer-service
+```
+
+**Docker Compose.** Export the variable in your shell before starting the stack. The
+root `.env` file is tracked, so don't put the key there:
+
+```bash
+export DT_FM_SDK_KEY='<your SDK key>'
+make start
+```
+
 Two optional variables override where the provider connects, for example to go through
 a proxy:
 

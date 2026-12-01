@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `credit_card_validation` |
-| Default | off (`ENABLE_CREDIT_CARD_VALIDATION`) |
+| Default | off |
 | Blast radius | `POST /v1/balance/{accountId}/deposit` and `/withdraw` |
 | Requires | `MAINFRAME_SERVICE_ADDRESS` configured on `broker-service` |
 
@@ -22,7 +22,7 @@ outbound dependency to the request path.
 sequenceDiagram
     participant U as Frontend
     participant B as broker-service
-    participant F as feature-flag-service
+    participant F as Dynatrace FM provider<br/>(in-process)
     participant M as Mainframe service
 
     U->>B: POST /v1/balance/{id}/deposit
@@ -72,7 +72,6 @@ request body.
 
 | Variable | Service | Required | Meaning |
 |---|---|---|---|
-| `ENABLE_CREDIT_CARD_VALIDATION` | `feature-flag-service` | no | Initial flag value |
 | `MAINFRAME_SERVICE_ADDRESS` | `broker-service` | yes, when the flag is used | Address of the validating mainframe |
 
 `MAINFRAME_SERVICE_ADDRESS` is **not** set in `compose.dev.yaml` or `compose.yaml`.

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `high_cpu_usage` |
-| Default | off (`ENABLE_HIGH_CPU_USAGE`) |
+| Default | off |
 | Blast radius | Every `broker-service` request |
 | Time to visible effect | Immediate |
 
@@ -56,7 +56,7 @@ set by either compose file, so outside a cluster the subsystem never starts.
 
 Every `SYNC_INTERVAL` (default `5s`) the operator:
 
-1. reads `high_cpu_usage` from `feature-flag-service`;
+1. evaluates the `high_cpu_usage` flag;
 2. fetches the `broker-service` Deployment in its own namespace;
 3. compares the flag against the deployment's current annotation and decides
    `ShouldApply`, `ShouldRollback`, or `Synchronized`;

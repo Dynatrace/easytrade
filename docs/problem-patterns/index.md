@@ -13,23 +13,23 @@ Every pattern follows the same three-step shape.
 
 ```mermaid
 flowchart LR
-    op["Operator<br/>(curl / frontend UI / K8s CronJob)"] -->|PUT /v1/flags/id| ffs[feature-flag-service]
-    ffs -->|OpenFeature GET /v1/flags/id| svc["Affected service<br/>polls the flag"]
+    op["Operator<br/>(Feature Management app)"] -->|toggle flag| fm[Dynatrace Feature Management]
+    fm -->|flag configuration| svc["Affected service<br/>evaluates the flag in-process"]
     svc --> eff["Injects the fault on the<br/>next request or tick"]
 ```
 
-1. **`feature-flag-service`** holds every flag in memory. It is the single source of
-   truth and has no database — restarting it resets every flag to its environment
-   default.
-2. **The affected service reads the flag itself** through an
-   [OpenFeature](https://openfeature.dev/) client pointed at `feature-flag-service`.
-   There is no push, no message bus, no config reload. Each service decides for itself
-   how often to ask.
+1. **Dynatrace Feature Management** holds every flag. It is the single source of truth;
+   see [Feature Management setup](../feature-management/index.md) for the flags to
+   create.
+2. **The affected service evaluates the flag itself** through the Dynatrace
+   [OpenFeature](https://openfeature.dev/) provider for its language. The provider keeps
+   a copy of the flag configuration in sync in the background, so evaluating a flag
+   makes no network call.
 3. **The fault is injected inline** — in middleware, in a repository override, in a
    background tick, or in a Kubernetes reconcile loop.
 
-Because the flag is read per request or per tick, turning a pattern off takes effect
-almost immediately. The *symptom* may take longer to clear: see
+Because the flag is read per request or per tick, a change in Feature Management takes
+effect within about 10 seconds. The *symptom* may take longer to clear: see
 [ErgoAggregatorSlowdown](ergo-aggregator-slowdown.md), where one flip costs up to 15
 minutes of reduced traffic.
 
@@ -45,41 +45,19 @@ minutes of reduced traffic.
 | `credit_card_memory_leak` | `credit-card-order-service` | `OrderSnapshotCache` background tick | Steady heap growth and GC pressure, then `OutOfMemoryError` and pod restarts |
 | `credit_card_validation` | `broker-service` | `CreditCardValidationMiddleware` | Deposits/withdrawals rejected with HTTP 400 |
 
-`frontend_feature_flag_management` also exists but is **not** a problem pattern — it
-controls whether the flag UI is exposed in the frontend, and is itself non-modifiable
-at runtime.
-
 ## Turning a pattern on and off
 
-Through the API:
-
-```bash
-curl -X PUT "http://localhost/feature-flag-service/v1/flags/high_cpu_usage/" \
-  -H "accept: application/json" \
-  -d '{"enabled": true}'
-```
-
-Through the UI: the EasyTrade frontend exposes the same switches, provided
-`frontend_feature_flag_management` is enabled.
-
-On Kubernetes, the CronJobs shipped in the repository can enable patterns on a
-schedule.
+Toggle the flag in the Dynatrace Feature Management app. The services pick up the change
+within about 10 seconds; nothing needs a restart.
 
 ## Flag defaults and lockdown
 
-Every flag's initial value comes from an environment variable on `feature-flag-service`
-(`ENABLE_DB_NOT_RESPONDING`, `ENABLE_FACTORY_CRISIS`, and so on), all defaulting to
-`false` except `frontend_feature_flag_management`.
+Every flag defaults to off in code. A flag that is missing from Feature Management, or a
+service started without an SDK key (`DT_FM_SDK_KEY`), keeps every pattern off.
 
-Two environment variables control who may change them:
-
-| Variable | Default | Effect |
-|---|---|---|
-| `ENABLE_MODIFY` | `true` | When `false`, every problem-pattern flag becomes non-modifiable and `PUT` returns an error |
-| `ENABLE_FRONTEND_MODIFY` | `true` | Initial value of `frontend_feature_flag_management`; hides the flag UI when `false` |
-
-Use `ENABLE_MODIFY=false` to hand out an environment that cannot be broken by its
-users.
+Who may change a flag is controlled in Dynatrace, by who has access to Feature
+Management. To hand out an environment that cannot be broken by its users, don't give
+them access to change its flags.
 
 ## Effect by pattern
 

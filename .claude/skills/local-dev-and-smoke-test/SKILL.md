@@ -12,13 +12,13 @@ Start the local stack and confirm it is healthy end to end. Use the root `Makefi
 ## Prerequisites
 
 - `docker compose version` works (Compose plugin) and the daemon is running.
-- Ports free on localhost: `80` (reverse-proxy) plus the service ports below. Check with `ss -ltn | grep -E ':(80|8083|8084|8087|8089|8091|8094|8095|8096|8097|8092|50051)\s'`.
+- Ports free on localhost: `80` (reverse-proxy) plus the service ports below. Check with `ss -ltn | grep -E ':(80|8083|8084|8087|8089|8091|8095|8096|8097|8092|50051)\s'`.
 - `.env` exists in the repo root (DB backend is MSSQL by default, Postgres via `DB_TYPE`/`DB_URL`).
 
 ## 1. Build and start
 
 ```bash
-make start                                  # all 12 services, built from local source (compose.dev.yaml)
+make start                                  # all 11 services, built from local source (compose.dev.yaml)
 make start services="frontend reverse-proxy background-service"   # subset
 make build services=<name>                  # rebuild image(s) only
 make redeploy services=<name>               # rebuild + recreate one service after a code change
@@ -38,8 +38,8 @@ docker compose -f compose.dev.yaml ps -a --format 'table {{.Service}}\t{{.Status
 docker inspect -f '{{.Name}} restarts={{.RestartCount}}' $(docker compose -f compose.dev.yaml ps -aq)
 ```
 
-Expect 12 services Up (`background-service`, `broker-service`, `credit-card-order-service`, `db`, `db-adapter`,
-`feature-flag-service`, `frontend`, `loadgen`, `offer-service`, `pricing-service`, `reverse-proxy`, `user-service`),
+Expect 11 services Up (`background-service`, `broker-service`, `credit-card-order-service`, `db`, `db-adapter`,
+`frontend`, `loadgen`, `offer-service`, `pricing-service`, `reverse-proxy`, `user-service`),
 none exited, restart counts 0.
 
 ## 2. Smoke test with the services' `.http` files
@@ -49,7 +49,6 @@ smoke test instead of hand-written curl calls**, so the test follows whatever th
 
 | Service | File | Host port (direct) | Proxy path on :80 |
 |---|---|---|---|
-| `feature-flag-service` | `src/feature-flag-service/feature-flag-service.http` | 8094 | `/feature-flag-service` |
 | `user-service` | `src/user-service/user-service.http` | 8089 | `/user-service` |
 | `broker-service` | `src/broker-service/broker-service.http` | 8084 | `/broker-service` |
 | `pricing-service` | `src/pricing-service/pricing-service.http` | 8083 | `/pricing-service` |
