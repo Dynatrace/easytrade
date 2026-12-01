@@ -27,8 +27,10 @@ var Registry = []VarSpec{
 	// contentcreator
 	{Name: "DB_ADAPTER_ADDRESS", Required: true},
 
-	// problem-operator
-	{Name: "FEATURE_FLAG_SERVICE_ADDRESS", Required: true},
+	// feature flags (Dynatrace Feature Management); no SDK key = code defaults
+	{Name: "DT_FM_SDK_KEY"},
+	{Name: "DT_FM_CONFIG_ORIGIN"},
+	{Name: "DT_FM_METRICS_ORIGIN"},
 
 	// problem-operator, only consulted when operator.Enabled() is true
 	{Name: "SYNC_INTERVAL", Default: "5s"},

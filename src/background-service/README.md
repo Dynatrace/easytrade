@@ -19,7 +19,9 @@ Single Go binary that consolidates four former EasyTrade services.
 | `THIRD_PARTY_RATE` | no | `10` | thirdparty (seconds between runs) |
 | `DELAY_CHANCE_PERCENT` | no | `20` | thirdparty (% chance of extra delay per manufacture run) |
 | `DB_ADAPTER_ADDRESS` | yes | — | contentcreator (gRPC `host:port`) |
-| `FEATURE_FLAG_SERVICE_ADDRESS` | yes | — | thirdparty + operator |
+| `DT_FM_SDK_KEY` | no | — | thirdparty + operator (Dynatrace Feature Management SDK key; when unset, every flag uses its code default, so all problem patterns stay off) |
+| `DT_FM_CONFIG_ORIGIN` | no | Dynatrace CDN | override where flag configuration is fetched from (e.g. a proxy) |
+| `DT_FM_METRICS_ORIGIN` | no | Dynatrace | override where flag evaluation metrics are sent |
 | `POD_NAMESPACE` | — | — | operator gate — must be **absent** outside Kubernetes; set by the Downward API in-cluster |
 | `SYNC_INTERVAL` | no | `5s` | operator (reconciliation loop interval; only read when `POD_NAMESPACE` is set) |
 | `HIGH_CPU_USAGE_BROKER_SERVICE_CPU_LIMIT` | no | `300m` | operator |
