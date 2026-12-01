@@ -25,6 +25,7 @@ services:
     environment:
       OFFER_SERVICE_ADDRESS: *offerServiceAddress
       FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      DT_FM_SDK_KEY: ${DT_FM_SDK_KEY:-}
       CREDIT_CARD_ORDER_SERVICE_ADDRESS: *creditCardOrderServiceAddress
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
       THIRD_PARTY_DELAY: 10
@@ -46,6 +47,7 @@ services:
     environment:
       PRICING_SERVICE_ADDRESS: *pricingServiceAddress
       FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      DT_FM_SDK_KEY: ${DT_FM_SDK_KEY:-}
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
 
   credit-card-order-service:
@@ -62,6 +64,7 @@ services:
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
       THIRD_PARTY_SERVICE_ADDRESS: *backgroundServiceAddress
       FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      DT_FM_SDK_KEY: ${DT_FM_SDK_KEY:-}
       WORK_DELAY: 30
       WORK_RATE: 30
       # Same heap sizing and memory limit as Helm, so credit_card_memory_leak
@@ -163,6 +166,7 @@ services:
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
       USER_SERVICE_ADDRESS: *userServiceAddress
       FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      DT_FM_SDK_KEY: ${DT_FM_SDK_KEY:-}
 
   pricing-service:
     <<: *default-service

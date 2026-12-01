@@ -15,6 +15,14 @@ global:
     name: TradeManagement
     # supports: ["mssql", "postgres"]
     type: mssql
+  featureManagement:
+    # Dynatrace Feature Management SDK key. Leave empty to keep every problem pattern off.
+    # Ignored when existingSecret.name is set.
+    sdkKey: ""
+    # Set name to source the SDK key from an existing Kubernetes Secret instead.
+    existingSecret:
+      name: ""
+      key: "sdkKey"
 
   # Global labels to be added to all resources
   labels: {}
@@ -23,6 +31,10 @@ global:
 
 background-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   livenessProbe:
     httpGet:
       path: /livez
@@ -68,6 +80,10 @@ background-service:
 
 broker-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
     PRICING_SERVICE_ADDRESS: "http://{{ .Release.Name }}-pricing-service:8080"
     FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
@@ -101,6 +117,10 @@ broker-service:
 
 credit-card-order-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
     THIRD_PARTY_SERVICE_ADDRESS: "http://{{ .Release.Name }}-background-service:8080"
     WORK_DELAY: "300"
@@ -379,6 +399,10 @@ loadgen:
 
 offer-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
     USER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-user-service:8080"

@@ -38,6 +38,9 @@ The following table lists the configurable global parameters and their default v
 | `global.database.password` | Password used when no existing secret is given | `"yourStrong(!)Password"` |
 | `global.database.existingSecret.name` | Read the DB password from this secret instead | `""` |
 | `global.database.existingSecret.key` | Key within that secret | `password` |
+| `global.featureManagement.sdkKey` | Dynatrace Feature Management SDK key, used when no existing secret is given. Empty keeps every problem pattern off | `""` |
+| `global.featureManagement.existingSecret.name` | Read the SDK key from this secret instead | `""` |
+| `global.featureManagement.existingSecret.key` | Key within that secret | `sdkKey` |
 
 > **NOTE:** `global.database.type` selects which connection string is rendered into the
 > `<release>-connection-strings` secret. It does **not** enable the matching database
