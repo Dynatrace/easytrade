@@ -61,7 +61,6 @@ background-service:
     CREDIT_CARD_ORDER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-credit-card-order-service:8080"
     THIRD_PARTY_DELAY: "500"
     THIRD_PARTY_RATE: "900"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     POD_NAMESPACE: "{{ .Release.Namespace }}"
     HIGH_CPU_USAGE_BROKER_SERVICE_CPU_LIMIT: "300m"
     HIGH_CPU_USAGE_BROKER_SERVICE_NAME: "{{ .Release.Name }}-broker-service"
@@ -86,7 +85,6 @@ broker-service:
       key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
     PRICING_SERVICE_ADDRESS: "http://{{ .Release.Name }}-pricing-service:8080"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
   livenessProbe:
     httpGet:
@@ -135,7 +133,6 @@ credit-card-order-service:
     # Short-lived garbage allocated alongside the leak, so the JVM collects
     # several times a minute like a busy service. Set to 0 for an idle pod.
     MEMORY_LEAK_CHURN_MB_PER_MINUTE: "600"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
   livenessProbe:
     httpGet:
@@ -273,31 +270,6 @@ db-adapter:
     enabled: true
     port: 50051
 
-feature-flag-service:
-  enabled: true
-  livenessProbe:
-    httpGet:
-      path: /livez
-      port: http
-    initialDelaySeconds: 15
-    periodSeconds: 10
-  readinessProbe:
-    httpGet:
-      path: /readyz
-      port: http
-    initialDelaySeconds: 5
-    periodSeconds: 5
-  resources:
-    requests:
-      cpu: 30m
-      memory: 600Mi
-    limits:
-      cpu: 200m
-      memory: 600Mi
-  service:
-    enabled: true
-    port: 8080
-
 frontend:
   enabled: true
   livenessProbe:
@@ -334,7 +306,6 @@ reverse-proxy:
     FRONTEND_REVERSE_PROXY_PORT: "8080"
     BROKER_SERVICE_URL: "http://{{ .Release.Name }}-broker-service:8080"
     CREDIT_CARD_ORDER_SERVICE_URL: "http://{{ .Release.Name }}-credit-card-order-service:8080"
-    FEATURE_FLAG_SERVICE_URL: "http://{{ .Release.Name }}-feature-flag-service:8080"
     FRONTEND_URL: "http://{{ .Release.Name }}-frontend:3000"
     OFFER_SERVICE_URL: "http://{{ .Release.Name }}-offer-service:8080"
     PRICING_SERVICE_URL: "http://{{ .Release.Name }}-pricing-service:8080"
@@ -406,7 +377,6 @@ offer-service:
   env:
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
     USER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-user-service:8080"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
   livenessProbe:
     httpGet:
       path: /livez

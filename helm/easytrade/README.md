@@ -82,7 +82,6 @@ The easytrade chart includes the following microservices:
 - `db-mssql` - Microsoft SQL Server database (StatefulSet, enabled by default)
 - `db-postgres` - PostgreSQL database (StatefulSet, disabled by default)
 - `db-adapter` - gRPC service exposing the database behind a stable interface (pluggable backend: MSSQL/Postgres)
-- `feature-flag-service` - Feature flag management
 - `frontend` - React frontend application
 - `loadgen` - Load generator
 - `offer-service` - Offer management
