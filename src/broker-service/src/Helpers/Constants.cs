@@ -4,10 +4,11 @@
     {
         public const string PricingServiceAddress = "PRICING_SERVICE_ADDRESS";
         public const string DbAdapterAddress = "DB_ADAPTER_ADDRESS";
-        public const string FeatureFlagServiceAddress = "FEATURE_FLAG_SERVICE_ADDRESS";
+        public const string FeatureManagementSdkKey = "DT_FM_SDK_KEY";
+        public const string FeatureManagementConfigOrigin = "DT_FM_CONFIG_ORIGIN";
+        public const string FeatureManagementMetricsOrigin = "DT_FM_METRICS_ORIGIN";
         public const string HighCpuUsageRequestDelayMs = "HIGH_CPU_USAGE_REQUEST_DELAY_MS";
         public const string HighCpuUsageConcurrency = "HIGH_CPU_USAGE_CONCURRENCY";
-        public const string FeatureFlagCacheDurationS = "FEATURE_FLAG_CACHE_DURATION_S";
         public static readonly Guid OwnerId = Guid.Parse("a0000000-0000-4000-8000-000000000000");
 
         public const string InvalidAccountId = "-1";

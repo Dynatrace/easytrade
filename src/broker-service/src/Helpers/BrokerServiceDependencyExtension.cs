@@ -11,10 +11,7 @@ using EasyTrade.BrokerService.Entities.Trades.Scheduler;
 using EasyTrade.BrokerService.Entities.Trades.Service;
 using EasyTrade.BrokerService.Middleware.CreditCardValidation;
 using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
-using EasyTrade.BrokerService.ProblemPatterns.OpenFeature.Providers;
-using EasyTrade.BrokerService.ProblemPatterns.OpenFeature.Providers.FeatureFlagService;
 using HostInitActions;
-using OpenFeature;
 
 namespace EasyTrade.BrokerService.Helpers;
 
@@ -67,10 +64,13 @@ public static class BrokerServiceDependencyExtension
 
     private static IServiceCollection AddProblemPatternsDependency(this IServiceCollection services)
     {
-        services
-            .AddSingleton<IPluginManager, PluginManager>()
-            .AddSingleton<FeatureProvider, PluginProvider>()
-            .AddSingleton<IFeatureFlagServiceConnector, FeatureFlagServiceConnector>();
+        services.AddSingleton<IPluginManager>(sp => new PluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                sp.GetRequiredService<IConfiguration>(),
+                sp.GetRequiredService<ILoggerFactory>()
+            ),
+            sp.GetRequiredService<ILogger<PluginManager>>()
+        ));
         services
             .AddAsyncServiceInitialization()
             .AddInitAction<IPluginManager>(async (service) => await service.InitializeAsync());
