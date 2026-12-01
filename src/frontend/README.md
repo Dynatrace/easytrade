@@ -48,8 +48,7 @@ make redeploy services=frontend   # rebuild and recreate it in the running stack
   disposition at a chosen price and duration
 - Portfolio value chart and transaction history
 - Credit card ordering, status tracking and revocation
-- Problem-pattern feature flags (`/feature-flags`) and service versions
-  (`/version`)
+- Service versions (`/version`)
 
 ---
 
