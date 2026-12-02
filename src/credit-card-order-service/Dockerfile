@@ -21,11 +21,11 @@ ARG GIT_ORIGIN=unspecified
 ENV DT_LIVEDEBUGGER_REMOTE_ORIGIN=$GIT_ORIGIN
 
 RUN apk upgrade --no-cache \
-    && addgroup --system --gid 3369 easytrade \
-    && adduser --system --ingroup easytrade --uid 3369 easytrade
-USER easytrade:easytrade
-WORKDIR /home/easytrade
+    && addgroup -S -g 10001 easytrade \
+    && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u 10001 -G easytrade easytrade
+WORKDIR /app
+USER 10001:10001
 
-COPY --from=build --chown=easytrade:easytrade ["/src/credit-card-order-service/build/libs/*.jar", "app.jar"]
+COPY --from=build ["/src/credit-card-order-service/build/libs/*.jar", "app.jar"]
 
 CMD ["java", "-jar", "app.jar"]
