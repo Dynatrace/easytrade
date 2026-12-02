@@ -1,0 +1,16 @@
+# Allowlist: block everything, then allow only what db-adapter/Dockerfile needs to build
+# (context is src/; Go sources + go.mod/go.sum, generate-proto.sh and the protos it compiles)
+*
+
+# Protobuf contracts compiled by db-adapter/generate-proto.sh
+!proto/*.proto
+
+# Service build inputs
+!db-adapter/go.mod
+!db-adapter/go.sum
+!db-adapter/generate-proto.sh
+!db-adapter/**/*.go
+
+# Generated at build time, never sent from the host
+db-adapter/proto
+db-adapter/**/*.exe

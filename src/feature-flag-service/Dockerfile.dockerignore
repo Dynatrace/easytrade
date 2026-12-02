@@ -1,0 +1,7 @@
+# Allowlist: block everything, then allow only what the Dockerfile needs to build
+# (context is this directory; Go sources + go.mod/go.sum, `go test ./...` then `go build`)
+*
+
+!go.mod
+!go.sum
+!**/*.go
