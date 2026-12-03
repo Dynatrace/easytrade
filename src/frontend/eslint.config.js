@@ -3,6 +3,13 @@ import globals from "globals"
 import js from "@eslint/js"
 import tseslint from "typescript-eslint"
 import pluginReact from "eslint-plugin-react"
+import { readFileSync } from "node:fs"
+
+// eslint-plugin-react's "detect" relies on context.getFilename(), removed in ESLint 10,
+// so derive the major.minor from the installed React instead.
+const reactVersion = JSON.parse(
+    readFileSync(new URL("./node_modules/react/package.json", import.meta.url), "utf8"),
+).version
 
 export default defineConfig([
     { files: ["**/*.{js,mjs,cjs,ts,jsx,tsx}"] },
@@ -36,7 +43,7 @@ export default defineConfig([
     {
         settings: {
             react: {
-                version: "detect", // Automatically detect the React version
+                version: reactVersion,
             },
         },
     },

@@ -38,6 +38,22 @@ cd src/<service> && snyk test --json --all-projects > <scratchpad>/<service>.jso
 - `reverse-proxy`/`db` are not scanned — their base images (nginx, postgres, mssql) are bumped by hand in the Dockerfile.
   `frontend` also uses an nginx image: keep its tag+digest identical to `reverse-proxy`'s.
 
+### Protobuf prerequisites (generate before scanning — all stacks)
+
+Generated gRPC code is gitignored and normally produced at Docker build time. Several services need it: `background-service`, `db-adapter`, `pricing-service`, `user-service` and `offer-service`.
+Without it `snyk test` fails with exit 2 (e.g. `unrecognized import path "dynatrace.com/easytrade/<svc>/proto"`) —
+a failed scan, not a clean one. Always use the Makefile targets, never hand-rolled `protoc` calls:
+
+```bash
+make install-proto-tools   # protoc (apt if missing), protoc-gen-go(-grpc), `npm ci` in proto-equipped Node services
+make generate-proto        # runs every src/*/generate-proto.sh (or service=NAME for one)
+```
+
+Both targets discover services via `src/*/generate-proto.sh`, so new services are picked up automatically.
+The output is gitignored, so the working tree stays clean. Run them before the first scan **and** before the final
+re-scan, and confirm they exit 0 — a fully working setup (protobufs generated, `dotnet restore` done, Node deps
+installed) is a precondition for trusting any scan result.
+
 ### .NET scanning prerequisites
 
 `snyk test` on `broker-service` runs `dotnet run` internally and needs a working **.NET 10 SDK**
@@ -87,9 +103,21 @@ Verify: `go build .` and `go test ./...` in each service.
   check `npm view <pkg> dist-tags` — an old override can itself be inside a newly-vulnerable range.
 - Run `npm install` afterwards to regenerate `package-lock.json`.
 
-Verify: `npm run build`, `npm test`/`npm run lint` where defined, and `npm audit`. Snyk is the gate;
-`npm audit` findings that Snyk does not report and that need a breaking major bump of dev tooling (e.g. eslint)
-should be reported to the user, not forced with `npm audit fix --force`.
+Verify: `npm run build`, `npm test`/`npm run lint` where defined, and `npm audit`. Snyk is the gate, but
+`npm audit` should also end at 0 where possible:
+- Findings Snyk does not report that have a **non-breaking** fix → run plain `npm audit fix` (no `--force`),
+  then re-run build, tests, `npm audit` and `snyk test`.
+- Findings that need a breaking major bump of dev tooling (e.g. eslint) → report to the user;
+  never use `npm audit fix --force`.
+- ESLint is on **v10** in `frontend`, `loadgen` and `offer-service`; keep the three in step. Gotchas:
+  `globals` must be a declared devDependency (ESLint 10 no longer hoists it); `eslint-plugin-react` 7.37.5
+  does not declare ESLint 10 support, so `frontend` keeps `overrides: { "eslint-plugin-react": { "eslint": "$eslint" } }`
+  and sets `settings.react.version` from the installed React (`"detect"` crashes: `context.getFilename` is gone);
+  the lint scripts take no `--ext` flag. Drop the override/workaround once the plugin supports ESLint 10.
+- If `npm audit fix` cannot move a transitive dep (e.g. `brace-expansion` held by `minimatch`), pin it in `overrides`
+  and re-check existing pins — an old pin can itself sit in a newly-vulnerable range.
+- An `npm audit` malware advisory on `@demoability/loadgen-core` (private-registry package, matched by name only)
+  is not fixable here; report it to the user rather than removing the dependency.
 
 ### .NET (`broker-service`)
 
@@ -111,7 +139,7 @@ Always bump `tag@sha256:digest` together; never leave a tag without its digest.
 
 - [ ] Every affected service in the stack patched (not just one)
 - [ ] Build passes for every patched service (and tests where they exist)
-- [ ] `go mod tidy` run for Go; `npm install` run for Node (lockfile updated)
+- [ ] `go mod tidy` run for Go (`make generate-proto` done first); `npm install` + `npm audit fix` run for Node (lockfile updated)
 - [ ] Image tag and digest updated together
 - [ ] Re-run `snyk test --all-projects` per service: exit 0 / no vulnerable paths, except documented license-only findings
 - [ ] Report anything you could not scan or fix; do not commit unless asked
