@@ -18,6 +18,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Not a direct dependency: pins the version Dynatrace.OpenFeature pulls in transitively
+         (8.0.0, GHSA-vmv3-wvjp-wqpj). Can be removed once the provider depends on a patched version. -->
+    <PackageReference Include="System.Formats.Cbor" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\src\BrokerService.csproj" />

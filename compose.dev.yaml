@@ -1,9 +1,22 @@
 x-service: &default-service
   restart: always
 
+# Feature flags for the four flag-reading services. With DT_FM_SDK_KEY set,
+# Dynatrace Feature Management controls the flags and ENABLE_* is ignored.
+# Without it, each ENABLE_* sets its problem pattern once at startup, e.g.
+# `ENABLE_HIGH_CPU_USAGE=true make start`.
+x-feature-flags: &feature-flags
+  DT_FM_SDK_KEY: ${DT_FM_SDK_KEY:-}
+  ENABLE_DB_NOT_RESPONDING: ${ENABLE_DB_NOT_RESPONDING:-false}
+  ENABLE_ERGO_AGGREGATOR_SLOWDOWN: ${ENABLE_ERGO_AGGREGATOR_SLOWDOWN:-false}
+  ENABLE_FACTORY_CRISIS: ${ENABLE_FACTORY_CRISIS:-false}
+  ENABLE_HIGH_CPU_USAGE: ${ENABLE_HIGH_CPU_USAGE:-false}
+  ENABLE_CREDIT_CARD_MELTDOWN: ${ENABLE_CREDIT_CARD_MELTDOWN:-false}
+  ENABLE_CREDIT_CARD_MEMORY_LEAK: ${ENABLE_CREDIT_CARD_MEMORY_LEAK:-false}
+  ENABLE_CREDIT_CARD_VALIDATION: ${ENABLE_CREDIT_CARD_VALIDATION:-false}
+
 x-addresses:
   offer-service: &offerServiceAddress "http://offer-service:8080"
-  feature-flag-service: &featureFlagServiceAddress "http://feature-flag-service:8080"
   credit-card-order-service: &creditCardOrderServiceAddress "http://credit-card-order-service:8080"
   db-adapter: &dbAdapterAddress "db-adapter:50051"
   user-service: &userServiceAddress "http://user-service:8080"
@@ -24,7 +37,7 @@ services:
       - 8095:8080
     environment:
       OFFER_SERVICE_ADDRESS: *offerServiceAddress
-      FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      <<: *feature-flags
       CREDIT_CARD_ORDER_SERVICE_ADDRESS: *creditCardOrderServiceAddress
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
       THIRD_PARTY_DELAY: 10
@@ -42,10 +55,9 @@ services:
       - db-adapter
       - user-service
       - pricing-service
-      - feature-flag-service
     environment:
       PRICING_SERVICE_ADDRESS: *pricingServiceAddress
-      FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      <<: *feature-flags
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
 
   credit-card-order-service:
@@ -61,7 +73,7 @@ services:
     environment:
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
       THIRD_PARTY_SERVICE_ADDRESS: *backgroundServiceAddress
-      FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      <<: *feature-flags
       WORK_DELAY: 30
       WORK_RATE: 30
       # Same heap sizing and memory limit as Helm, so credit_card_memory_leak
@@ -99,15 +111,6 @@ services:
       DB_TYPE: ${DB_TYPE}
       DB_URL: ${DB_URL}
 
-  feature-flag-service:
-    <<: *default-service
-    build: src/feature-flag-service
-    ports:
-      - 8094:8080
-    # environment:
-    #   ENABLE_MODIFY: "false"
-    #   ENABLE_FRONTEND_MODIFY: "false"
-
   frontend:
     <<: *default-service
     build:
@@ -131,7 +134,6 @@ services:
       - broker-service
       - frontend
       - pricing-service
-      - feature-flag-service
       - offer-service
       - credit-card-order-service
       - background-service
@@ -156,13 +158,12 @@ services:
     depends_on:
       - db-adapter
       - user-service
-      - feature-flag-service
     ports:
       - 8087:8080
     environment:
       DB_ADAPTER_ADDRESS: *dbAdapterAddress
       USER_SERVICE_ADDRESS: *userServiceAddress
-      FEATURE_FLAG_SERVICE_ADDRESS: *featureFlagServiceAddress
+      <<: *feature-flags
 
   pricing-service:
     <<: *default-service

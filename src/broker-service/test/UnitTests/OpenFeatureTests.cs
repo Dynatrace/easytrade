@@ -1,66 +1,233 @@
+using Dynatrace.OpenFeature;
 using EasyTrade.BrokerService.Helpers;
 using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
-using EasyTrade.BrokerService.ProblemPatterns.OpenFeature.Providers;
-using EasyTrade.BrokerService.ProblemPatterns.OpenFeature.Providers.FeatureFlagService;
-using EasyTrade.BrokerService.Test.Fakes;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
+using OpenFeature;
+using OpenFeature.Providers.Memory;
 
 namespace EasyTrade.BrokerService.Test.UnitTests;
 
-public class OpenFeatureTests
+public class OpenFeatureTests : IAsyncLifetime
 {
-    private FakeFeatureFlagServiceConnector? _flagServiceConnector;
+    // Well-formed but fake SDK key; nothing is fetched in these tests.
+    private const string FakeSdkKey =
+        "dt01.server_us_abcdefghij12.0123456789abcdef0123456789abcdef_abcdef1234";
+
+    // OpenFeature's API is a process-wide singleton: reset it around every test.
+    public Task InitializeAsync() => Api.Instance.ShutdownAsync();
+
+    public Task DisposeAsync() => Api.Instance.ShutdownAsync();
 
     [Fact]
-    public async Task GetFlag_WithUndefinedValue_ShouldReturnDefault()
+    public async Task GetPluginState_FlagOn_ReturnsTrue()
     {
-        // Arrange
-        var pluginManager = await BuildPluginManager();
-        const bool defaultValue = true;
-        // Act
-        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, defaultValue);
-        // Assert
-        Assert.Equal(defaultValue, value);
+        var pluginManager = await BuildPluginManager(WithFlag(Constants.DbNotResponding, true));
+
+        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, false);
+
+        Assert.True(value);
     }
 
     [Fact]
-    public async Task GetFlag_WithFalseValue_ShouldReturnFalse()
+    public async Task GetPluginState_FlagOff_ReturnsFalse()
     {
-        // Arrange
-        var pluginManager = await BuildPluginManager();
-        const bool defaultValue = true;
-        SetFlag(false);
-        // Act
-        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, defaultValue);
-        // Assert
+        var pluginManager = await BuildPluginManager(WithFlag(Constants.DbNotResponding, false));
+
+        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, true);
+
         Assert.False(value);
     }
 
     [Fact]
-    public async Task GetFlag_WithTrueValue_ShouldReturnTrue()
+    public async Task GetPluginState_FlagMissing_ReturnsDefault()
     {
-        // Arrange
-        var pluginManager = await BuildPluginManager();
-        const bool defaultValue = false;
-        SetFlag(true);
-        // Act
-        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, defaultValue);
-        // Assert
+        var pluginManager = await BuildPluginManager(new InMemoryProvider(new Dictionary<string, Flag>()));
+
+        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, true);
+
         Assert.True(value);
     }
 
-    private void SetFlag(bool enabled) =>
-        _flagServiceConnector!.SetFlag(
-            new Flag(Constants.DbNotResponding, enabled, "", "", true, "")
+    [Fact]
+    public async Task GetPluginState_NoProvider_ReturnsDefault()
+    {
+        var pluginManager = await BuildPluginManager(provider: null);
+
+        var value = await pluginManager.GetPluginState(Constants.DbNotResponding, true);
+
+        Assert.True(value);
+    }
+
+    // The expected flag keys and variables, written out by hand on purpose: a typo in
+    // EnvironmentFlags must fail here rather than silently leave a pattern off.
+    private static readonly string[] AllFlags =
+    [
+        "db_not_responding",
+        "ergo_aggregator_slowdown",
+        "factory_crisis",
+        "high_cpu_usage",
+        "credit_card_meltdown",
+        "credit_card_memory_leak",
+        "credit_card_validation",
+    ];
+
+    [Fact]
+    public void Variables_Always_HasExactlyTheSevenKnownFlags()
+    {
+        Assert.Equal(AllFlags.Order(), EnvironmentFlags.Variables.Keys.Order());
+    }
+
+    [Theory]
+    [InlineData("db_not_responding", "ENABLE_DB_NOT_RESPONDING")]
+    [InlineData("ergo_aggregator_slowdown", "ENABLE_ERGO_AGGREGATOR_SLOWDOWN")]
+    [InlineData("factory_crisis", "ENABLE_FACTORY_CRISIS")]
+    [InlineData("high_cpu_usage", "ENABLE_HIGH_CPU_USAGE")]
+    [InlineData("credit_card_meltdown", "ENABLE_CREDIT_CARD_MELTDOWN")]
+    [InlineData("credit_card_memory_leak", "ENABLE_CREDIT_CARD_MEMORY_LEAK")]
+    [InlineData("credit_card_validation", "ENABLE_CREDIT_CARD_VALIDATION")]
+    public async Task FromConfiguration_NoSdkKeyOnlyOneEnvFlagTrue_OnlyThatFlagOn(
+        string flag,
+        string variable
+    )
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", (variable, "true")),
+                NullLoggerFactory.Instance
+            )
         );
 
-    private async Task<IPluginManager> BuildPluginManager()
+        foreach (var other in AllFlags)
+        {
+            var expected = other == flag;
+            // The default is the opposite of the expectation, so a flag missing from
+            // the provider fails the comparison.
+            var value = await pluginManager.GetPluginState(other, !expected);
+            Assert.Equal(expected, value);
+        }
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagTrue_FlagOn()
     {
-        _flagServiceConnector = new();
-        var manager = new PluginManager(
-            new PluginProvider(_flagServiceConnector),
-            new ConfigurationBuilder().Build()
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", "true")),
+                NullLoggerFactory.Instance
+            )
         );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, false);
+
+        Assert.True(value);
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagUppercase_FlagOn()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", " TRUE ")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, false);
+
+        Assert.True(value);
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagUnset_FlagOff()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: ""),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, true);
+
+        Assert.False(value);
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagInvalid_FlagOff()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", "yes")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, true);
+
+        Assert.False(value);
+    }
+
+    [Fact]
+    public void FromConfiguration_SdkKeyAndEnvFlagSet_ReturnsDynatraceProvider()
+    {
+        var provider = FeatureManagementProvider.FromConfiguration(
+            Configuration(FakeSdkKey, ("ENABLE_HIGH_CPU_USAGE", "true")),
+            NullLoggerFactory.Instance
+        );
+
+        Assert.IsType<DynatraceProvider>(provider);
+    }
+
+    [Fact]
+    public void FromConfiguration_MalformedSdkKey_ReturnsNull()
+    {
+        var provider = FeatureManagementProvider.FromConfiguration(
+            Configuration(sdkKey: "not-a-valid-key"),
+            NullLoggerFactory.Instance
+        );
+
+        Assert.Null(provider);
+    }
+
+    [Fact]
+    public void FromConfiguration_SdkKeySet_ReturnsDynatraceProvider()
+    {
+        var provider = FeatureManagementProvider.FromConfiguration(
+            Configuration(FakeSdkKey),
+            NullLoggerFactory.Instance
+        );
+
+        Assert.IsType<DynatraceProvider>(provider);
+    }
+
+    private static InMemoryProvider WithFlag(string key, bool enabled) =>
+        new(
+            new Dictionary<string, Flag>
+            {
+                [key] = new Flag<bool>(
+                    new Dictionary<string, bool> { ["on"] = true, ["off"] = false },
+                    enabled ? "on" : "off"
+                ),
+            }
+        );
+
+    private static IConfiguration Configuration(
+        string sdkKey,
+        params (string Key, string Value)[] env
+    )
+    {
+        var values = new Dictionary<string, string?> { [Constants.FeatureManagementSdkKey] = sdkKey };
+        foreach (var (key, value) in env)
+        {
+            values[key] = value;
+        }
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
+
+    private static async Task<IPluginManager> BuildPluginManager(FeatureProvider? provider)
+    {
+        var manager = new PluginManager(provider, NullLogger<PluginManager>.Instance);
         await manager.InitializeAsync();
         return manager;
     }

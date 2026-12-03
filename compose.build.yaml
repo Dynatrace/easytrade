@@ -33,11 +33,6 @@ services:
       context: src/
       dockerfile: db-adapter/Dockerfile
 
-  feature-flag-service:
-    image: ${REGISTRY}/feature-flag-service:${TAG}
-    build:
-      context: src/feature-flag-service
-
   frontend:
     image: ${REGISTRY}/frontend:${TAG}
     build:

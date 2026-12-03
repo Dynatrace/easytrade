@@ -20,10 +20,6 @@ const SERVICES: ServiceVersionUrl[] = [
         serviceName: "Credit Card Order Service",
         versionUrl: "/credit-card-order-service/version",
     },
-    {
-        serviceName: "Feature Flag Service",
-        versionUrl: "/feature-flag-service/version",
-    },
     { serviceName: "User Service", versionUrl: "/user-service/api/version" },
     { serviceName: "Offer Service", versionUrl: "/offer-service/api/version" },
     { serviceName: "Pricing Service", versionUrl: "/pricing-service/version" },

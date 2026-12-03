@@ -78,3 +78,23 @@ Create the name of the service account to use
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
 {{- end }}
+
+{{/*
+Name of the Secret holding the Dynatrace Feature Management SDK key.
+Uses global.featureManagement.existingSecret.name if set, otherwise the chart-managed secret.
+*/}}
+{{- define "easytrade.featureManagementSecretName" -}}
+{{- .Values.global.featureManagement.existingSecret.name | default (printf "%s-feature-management" .Release.Name) -}}
+{{- end }}
+
+{{/*
+Key within the Feature Management SDK key Secret. existingSecret.key only applies to an
+existing Secret; the chart-managed Secret always stores the key under "sdkKey".
+*/}}
+{{- define "easytrade.featureManagementSecretKey" -}}
+{{- if .Values.global.featureManagement.existingSecret.name -}}
+{{- .Values.global.featureManagement.existingSecret.key | default "sdkKey" -}}
+{{- else -}}
+sdkKey
+{{- end -}}
+{{- end }}

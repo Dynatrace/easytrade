@@ -12,12 +12,12 @@ You are fixing dependency vulnerabilities across EasyTrade's polyglot stack. A v
 spans multiple services — fix all affected services in one pass; partial fixes leave the
 repo inconsistent. `AGENTS.md` is the authority on the process; this skill is the checklist.
 
-## Current services (12, under `src/`)
+## Current services (11, under `src/`)
 
 | Stack | Services | Manifest |
 |---|---|---|
 | Java 21 / Gradle | `credit-card-order-service` | `build.gradle` |
-| Go | `background-service`, `db-adapter`, `feature-flag-service`, `pricing-service`, `user-service` | `go.mod` |
+| Go | `background-service`, `db-adapter`, `pricing-service`, `user-service` | `go.mod` |
 | Node / npm | `frontend`, `loadgen`, `offer-service` | `package.json` |
 | .NET 10 | `broker-service` | `src/BrokerService.csproj`, `test/BrokerService.test.csproj` |
 | Config only | `reverse-proxy` (nginx), `db` | Dockerfile only — not scannable by `snyk test` |

@@ -35,12 +35,6 @@ export const creditCardKeys = {
     history: ["credit-card", "status", "history"] as const,
 }
 
-export const featureFlagKeys = {
-    all: ["feature-flags"] as const,
-    problemPatterns: ["feature-flags", "problem-patterns"] as const,
-    config: ["feature-flags", "config"] as const,
-}
-
 export const portfolioKeys = {
     all: ["portfolio"] as const,
     history: (accountId: string) =>

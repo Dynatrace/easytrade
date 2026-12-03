@@ -45,6 +45,7 @@ dependencies {
 
     //open feature
     implementation 'dev.openfeature:sdk:1.20.1'
+    implementation 'com.dynatrace.openfeature:dynatrace-openfeature-provider-java:0.6.0-alpha'
 
     // -- not direct dependencies but need bumps to patch vulns
     // -- can be removed once the parent packages upgrade
