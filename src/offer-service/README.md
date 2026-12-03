@@ -47,7 +47,8 @@ This generates TypeScript client classes in `src/proto/` (which are gitignored a
 | ------------------------------ | -------------------------- | -------------------------------------------- |
 | `DB_ADAPTER_ADDRESS`           | `localhost:50051`          | Host and port of the db-adapter gRPC service |
 | `USER_SERVICE_ADDRESS`         | `http://localhost:8080`    | Full URL of user-service                     |
-| `DT_FM_SDK_KEY`                | —                          | Dynatrace Feature Management SDK key. When unset, every flag keeps its code default and all problem patterns stay off. See [Feature Management setup](../../docs/feature-management/index.md) |
+| `DT_FM_SDK_KEY`                | —                          | Dynatrace Feature Management SDK key. When unset, flags come from the `ENABLE_*` variables. See [Feature Management setup](../../docs/feature-management/index.md) |
+| `ENABLE_ERGO_AGGREGATOR_SLOWDOWN` | `false`                 | Only when `DT_FM_SDK_KEY` is unset: turn the problem pattern on at startup. See [Without Feature Management](../../docs/feature-management/index.md#without-feature-management) |
 | `DT_FM_CONFIG_ORIGIN`          | Dynatrace CDN              | Optional: where flag configuration is fetched from |
 | `DT_FM_METRICS_ORIGIN`         | Dynatrace                  | Optional: where flag evaluation metrics are sent |
 

@@ -50,14 +50,21 @@ minutes of reduced traffic.
 Toggle the flag in the Dynatrace Feature Management app. The services pick up the change
 within about 10 seconds; nothing needs a restart.
 
+Without a Feature Management SDK key (`DT_FM_SDK_KEY`), set the pattern's `ENABLE_*`
+environment variable (Helm: `global.featureFlags.*`) at deploy time instead, for example
+`ENABLE_HIGH_CPU_USAGE=true make start`. The value is read once at startup, so turning
+the pattern off again means redeploying. See
+[Without Feature Management](../feature-management/index.md#without-feature-management).
+
 ## Flag defaults and lockdown
 
-Every flag defaults to off in code. A flag that is missing from Feature Management, or a
-service started without an SDK key (`DT_FM_SDK_KEY`), keeps every pattern off.
+Every flag defaults to off in code. A flag that is missing from Feature Management, or an
+`ENABLE_*` variable that is unset, keeps its pattern off.
 
 Who may change a flag is controlled in Dynatrace, by who has access to Feature
 Management. To hand out an environment that cannot be broken by its users, don't give
-them access to change its flags.
+them access to change its flags, or deploy it without an SDK key: flags then change only
+through a redeploy.
 
 ## Effect by pattern
 

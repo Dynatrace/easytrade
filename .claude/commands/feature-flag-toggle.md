@@ -23,8 +23,15 @@ Toggle the EasyTrade problem pattern given in $ARGUMENTS (a pattern name, and op
    naming the exact flag key. If the flag doesn't exist yet, point them to
    `docs/feature-management/index.md`.
 
-3. Once the user confirms, services pick up the change within about 10 seconds. Check
-   the pattern's effect (see `docs/problem-patterns/`).
+   If the deployment has no SDK key (`DT_FM_SDK_KEY` unset), the flag comes from its
+   `ENABLE_*` variable instead: `ENABLE_` plus the flag key in upper case, e.g.
+   `ENABLE_HIGH_CPU_USAGE`. It is read once at startup, so changing it means a redeploy:
+   - Compose: `ENABLE_HIGH_CPU_USAGE=true make start` (recreates the affected containers)
+   - Helm: `helm upgrade easytrade helm/easytrade -n easytrade --reuse-values --set global.featureFlags.highCpuUsage=true`
+
+3. Once the user confirms, services pick up a Feature Management change within about
+   10 seconds, or as soon as the redeployed services start. Check the pattern's effect
+   (see `docs/problem-patterns/`).
 
 4. Report the expected effect and Dynatrace trigger lag:
 

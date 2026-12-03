@@ -16,13 +16,24 @@ global:
     # supports: ["mssql", "postgres"]
     type: mssql
   featureManagement:
-    # Dynatrace Feature Management SDK key. Leave empty to keep every problem pattern off.
-    # Ignored when existingSecret.name is set.
+    # Dynatrace Feature Management SDK key. When set, Feature Management controls the
+    # problem patterns and global.featureFlags is ignored. Leave empty to use
+    # global.featureFlags instead. Ignored when existingSecret.name is set.
     sdkKey: ""
     # Set name to source the SDK key from an existing Kubernetes Secret instead.
     existingSecret:
       name: ""
       key: "sdkKey"
+  # Problem patterns to turn on at deploy time when no Feature Management SDK key is set.
+  # Passed to the flag-reading services as ENABLE_* environment variables.
+  featureFlags:
+    dbNotResponding: false
+    ergoAggregatorSlowdown: false
+    factoryCrisis: false
+    highCpuUsage: false
+    creditCardMeltdown: false
+    creditCardMemoryLeak: false
+    creditCardValidation: false
 
   # Global labels to be added to all resources
   labels: {}
@@ -57,6 +68,13 @@ background-service:
         resources: ["deployments", "replicasets"]
         verbs: ["get", "list", "watch", "create", "delete", "patch", "update"]
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     OFFER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-offer-service:8080"
     CREDIT_CARD_ORDER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-credit-card-order-service:8080"
     THIRD_PARTY_DELAY: "500"
@@ -84,6 +102,13 @@ broker-service:
       name: '{{ include "easytrade.featureManagementSecretName" . }}'
       key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     PRICING_SERVICE_ADDRESS: "http://{{ .Release.Name }}-pricing-service:8080"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
   livenessProbe:
@@ -120,6 +145,13 @@ credit-card-order-service:
       name: '{{ include "easytrade.featureManagementSecretName" . }}'
       key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     THIRD_PARTY_SERVICE_ADDRESS: "http://{{ .Release.Name }}-background-service:8080"
     WORK_DELAY: "300"
     WORK_RATE: "900"
@@ -375,6 +407,13 @@ offer-service:
       name: '{{ include "easytrade.featureManagementSecretName" . }}'
       key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
     USER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-user-service:8080"
   livenessProbe:

@@ -325,7 +325,9 @@ Services pick up the change within about 10 seconds.
 
 > **NOTE:** See [Feature Management setup](docs/feature-management/index.md) for the
 > flags to create and how to give easyTrade its SDK key (`DT_FM_SDK_KEY`). Without an
-> SDK key, every problem pattern stays off.
+> SDK key, turn patterns on at deploy time with `ENABLE_*` environment variables instead,
+> for example `ENABLE_HIGH_CPU_USAGE=true make start`. See
+> [Without Feature Management](docs/feature-management/index.md#without-feature-management).
 
 ## EasyTrade on Dynatrace - how to configure
 

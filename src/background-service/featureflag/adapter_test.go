@@ -122,12 +122,60 @@ func TestRun_MalformedSDKKey_ReturnsErrorWithoutRetrying(t *testing.T) {
 	}
 }
 
-func TestStart_NoSDKKey_RegistersNoProvider(t *testing.T) {
-	for _, key := range []string{"", "   "} {
-		Start(context.Background(), config.Values{EnvSDKKey: key})
+// startForTest runs Start with the given values and resets Domain's provider
+// once the test is done, since OpenFeature's registry is process-wide.
+func startForTest(t *testing.T, values config.Values) *Adapter {
+	t.Helper()
+	openfeature.SetNamedProviderAndWait(Domain, openfeature.NoopProvider{})
+	t.Cleanup(func() { openfeature.SetNamedProviderAndWait(Domain, openfeature.NoopProvider{}) })
+	Start(context.Background(), values)
+	return NewAdapter(openfeature.NewClient(Domain))
+}
 
-		if got := openfeature.NamedProviderMetadata(Domain).Name; got != "NoopProvider" {
-			t.Fatalf("SDK key %q: expected no provider for domain %q, got %q", key, Domain, got)
+func TestStart_NoSDKKeyEnvFlagTrue_FlagOn(t *testing.T) {
+	for _, raw := range []string{"true", " TRUE "} {
+		a := startForTest(t, config.Values{EnvSDKKey: "", "ENABLE_FACTORY_CRISIS": raw})
+
+		if got, _ := a.GetBool(context.Background(), "factory_crisis", false); got != true {
+			t.Fatalf("ENABLE_FACTORY_CRISIS=%q: expected true, got %v", raw, got)
+		}
+	}
+}
+
+func TestStart_NoSDKKeyEnvFlagUnset_FlagOff(t *testing.T) {
+	a := startForTest(t, config.Values{EnvSDKKey: "   "})
+
+	if got, _ := a.GetBool(context.Background(), "factory_crisis", true); got != false {
+		t.Fatalf("expected false, got %v", got)
+	}
+}
+
+func TestStart_NoSDKKeyEnvFlagInvalid_FlagOff(t *testing.T) {
+	a := startForTest(t, config.Values{"ENABLE_FACTORY_CRISIS": "yes"})
+
+	if got, _ := a.GetBool(context.Background(), "factory_crisis", true); got != false {
+		t.Fatalf("expected false, got %v", got)
+	}
+}
+
+func TestStart_MalformedSDKKeyEnvFlagTrue_IgnoresEnvFlag(t *testing.T) {
+	// A malformed key fails provider construction, so nothing is ever registered:
+	// the result doesn't depend on when the background goroutine runs.
+	startForTest(t, config.Values{EnvSDKKey: "not-a-valid-key", "ENABLE_FACTORY_CRISIS": "true"})
+
+	if got := openfeature.NamedProviderMetadata(Domain).Name; got != "NoopProvider" {
+		t.Fatalf("expected ENABLE_* to be ignored when an SDK key is set, got provider %q", got)
+	}
+}
+
+func TestEnvVariables_AllInConfigRegistry_Registered(t *testing.T) {
+	registered := map[string]bool{}
+	for _, spec := range config.Registry {
+		registered[spec.Name] = true
+	}
+	for key, variable := range EnvVariables {
+		if !registered[variable] {
+			t.Errorf("%s (flag %s) is missing from config.Registry, so CheckEnv never reads it", variable, key)
 		}
 	}
 }

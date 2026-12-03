@@ -14,6 +14,11 @@ pattern produces its expected failure and a Dynatrace problem card.
 Every pattern is a boolean flag in **Dynatrace Feature Management**. EasyTrade has no API
 to change flags, so you ask the user to toggle them in the Feature Management app.
 
+Deployments without an SDK key (`DT_FM_SDK_KEY` unset) set each flag at deploy time
+from its `ENABLE_*` variable instead (`ENABLE_` plus the flag key in upper case; Helm:
+`global.featureFlags.*`). There, enabling or disabling a pattern means redeploying with
+the variable changed, e.g. `ENABLE_HIGH_CPU_USAGE=true make start`.
+
 ## Step 1 — Find the flag key
 
 | Pattern | Flag key |
@@ -54,4 +59,5 @@ Or check via Dynatrace UI: **Problems** → filter by `easytrade` namespace.
 
 ## Step 5 — Disable pattern
 
-Ask the user to turn the flag off in the Feature Management app.
+Ask the user to turn the flag off in the Feature Management app, or, without an SDK
+key, redeploy with the `ENABLE_*` variable set back to `false`.

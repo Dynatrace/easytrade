@@ -60,14 +60,74 @@ public class OpenFeatureTests : IAsyncLifetime
     }
 
     [Fact]
-    public void FromConfiguration_NoSdkKey_ReturnsNull()
+    public async Task FromConfiguration_NoSdkKeyEnvFlagTrue_FlagOn()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", "true")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, false);
+
+        Assert.True(value);
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagUppercase_FlagOn()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", " TRUE ")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, false);
+
+        Assert.True(value);
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagUnset_FlagOff()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: ""),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, true);
+
+        Assert.False(value);
+    }
+
+    [Fact]
+    public async Task FromConfiguration_NoSdkKeyEnvFlagInvalid_FlagOff()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", "yes")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetPluginState(Constants.HighCpuUsage, true);
+
+        Assert.False(value);
+    }
+
+    [Fact]
+    public void FromConfiguration_SdkKeyAndEnvFlagSet_ReturnsDynatraceProvider()
     {
         var provider = FeatureManagementProvider.FromConfiguration(
-            Configuration(sdkKey: ""),
+            Configuration(FakeSdkKey, ("ENABLE_HIGH_CPU_USAGE", "true")),
             NullLoggerFactory.Instance
         );
 
-        Assert.Null(provider);
+        Assert.IsType<DynatraceProvider>(provider);
     }
 
     [Fact]
@@ -103,12 +163,18 @@ public class OpenFeatureTests : IAsyncLifetime
             }
         );
 
-    private static IConfiguration Configuration(string sdkKey) =>
-        new ConfigurationBuilder()
-            .AddInMemoryCollection(
-                new Dictionary<string, string?> { [Constants.FeatureManagementSdkKey] = sdkKey }
-            )
-            .Build();
+    private static IConfiguration Configuration(
+        string sdkKey,
+        params (string Key, string Value)[] env
+    )
+    {
+        var values = new Dictionary<string, string?> { [Constants.FeatureManagementSdkKey] = sdkKey };
+        foreach (var (key, value) in env)
+        {
+            values[key] = value;
+        }
+        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
+    }
 
     private static async Task<IPluginManager> BuildPluginManager(FeatureProvider? provider)
     {

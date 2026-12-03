@@ -145,6 +145,8 @@ flowchart TD
 Dashed lines are flag evaluations. The four flag-reading services use the Dynatrace
 OpenFeature provider, which syncs flag configuration from Dynatrace Feature Management
 in the background; see [Feature Management setup](../feature-management/index.md).
+Without an SDK key they use OpenFeature's in-memory provider instead, filled once at
+startup from `ENABLE_*` environment variables.
 
 ## XML-capable services
 

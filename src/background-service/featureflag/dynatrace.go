@@ -26,15 +26,30 @@ const (
 	retryMaxDelay = 60 * time.Second
 )
 
-// Start registers the Dynatrace Feature Management provider in the background
-// and returns immediately. Until the provider is ready, and whenever no SDK key
-// is configured, every flag evaluates to its code default (all problem patterns off).
+// Start chooses where flag values come from and returns immediately:
+//   - SDK key set: registers the Dynatrace Feature Management provider in the
+//     background (ENABLE_* variables are ignored). Until it is ready, every flag
+//     evaluates to its code default (all problem patterns off).
+//   - No SDK key: registers static values from the ENABLE_* variables, read once.
 func Start(ctx context.Context, values config.Values) {
 	log := logger.GetSugar().Named("featureflag")
+	envFlags := readEnvFlags(values, log)
+	enabled := enabledVariables(envFlags)
+
 	sdkKey := strings.TrimSpace(values.Get(EnvSDKKey))
 	if sdkKey == "" {
-		log.Infof("%s not set; feature flags use their code defaults (all problem patterns off)", EnvSDKKey)
+		if enabled == "" {
+			enabled = "none"
+		}
+		log.Infof("%s not set; feature flags come from ENABLE_* environment variables (enabled: %s)", EnvSDKKey, enabled)
+		// An in-memory provider is ready as soon as it is registered.
+		if err := openfeature.SetNamedProviderAndWait(Domain, newEnvProvider(envFlags)); err != nil {
+			log.Errorw("Feature flag provider not started; flags use their code defaults", "err", err)
+		}
 		return
+	}
+	if enabled != "" {
+		log.Warnf("%s is set, so Dynatrace Feature Management controls the flags and %s is ignored", EnvSDKKey, enabled)
 	}
 
 	var opts []dynatrace.ProviderOption

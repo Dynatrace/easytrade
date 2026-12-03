@@ -6,6 +6,7 @@ import dev.openfeature.sdk.FeatureProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Map;
 import java.util.function.UnaryOperator;
 
 public final class FeatureManagementProvider {
@@ -18,15 +19,27 @@ public final class FeatureManagementProvider {
     }
 
     /**
-     * Creates the Dynatrace Feature Management provider from the environment, or returns
-     * null when no SDK key is configured or the configuration is invalid (every flag then
-     * keeps its code default).
+     * Chooses where flag values come from:
+     * <ul>
+     * <li>SDK key set: the Dynatrace Feature Management provider (ENABLE_* variables are
+     * ignored), or null when the configuration is invalid (every flag then keeps its
+     * code default).</li>
+     * <li>No SDK key: static values from the ENABLE_* variables, read once at startup.</li>
+     * </ul>
      */
     public static FeatureProvider fromEnvironment(UnaryOperator<String> env) {
+        Map<String, Boolean> envFlags = EnvironmentFlags.read(env);
+        String enabled = EnvironmentFlags.enabledVariables(envFlags);
+
         String sdkKey = env.apply(SDK_KEY);
         if (isBlank(sdkKey)) {
-            logger.info("{} not set; feature flags use their code defaults (all problem patterns off)", SDK_KEY);
-            return null;
+            logger.info("{} not set; feature flags come from ENABLE_* environment variables (enabled: {})",
+                    SDK_KEY, enabled.isEmpty() ? "none" : enabled);
+            return EnvironmentFlags.createProvider(envFlags);
+        }
+        if (!enabled.isEmpty()) {
+            logger.warn("{} is set, so Dynatrace Feature Management controls the flags and {} is ignored",
+                    SDK_KEY, enabled);
         }
 
         try {

@@ -13,6 +13,11 @@ the Feature Management app; services pick up the change within about 10 seconds.
 is no EasyTrade API for changing flags. See `docs/feature-management/index.md` for the
 flags to create and how EasyTrade gets its SDK key.
 
+Without an SDK key (`DT_FM_SDK_KEY` unset), each flag is set at deploy time by its
+`ENABLE_*` variable (`ENABLE_` plus the flag key in upper case, e.g.
+`ENABLE_HIGH_CPU_USAGE=true make start`; Helm: `--set global.featureFlags.highCpuUsage=true`).
+It is read once at startup, so changing it means a redeploy.
+
 ## Flag keys
 
 | Pattern | Flag key |

@@ -22,4 +22,5 @@ service that fronts Postgres, MSSQL, or any other dialect its backend supports. 
 **background-service** continuously simulates external trading platforms polling for
 offers, generates price candles, and drives credit-card manufacture and delivery, while
 **loadgen** drives the public HTTP endpoints. The switches that turn each problem pattern
-on and off live in **Dynatrace Feature Management**.
+on and off live in **Dynatrace Feature Management**, or, without it, in `ENABLE_*`
+environment variables set at deploy time.

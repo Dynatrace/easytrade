@@ -8,8 +8,9 @@ for its language. The provider fetches the flag configuration for one SDK key an
 evaluates flags inside the service, so turning a flag on or off needs no restart or
 redeploy.
 
-Without an SDK key, EasyTrade still runs normally. Every flag uses its code default,
-so all problem patterns stay off.
+Without an SDK key, EasyTrade still runs normally, and you can still turn problem
+patterns on at deploy time with environment variables. See
+[Without Feature Management](#without-feature-management).
 
 ## 1. Create the flags
 
@@ -79,3 +80,42 @@ a proxy:
 Services pick up a changed flag within about 10 seconds. If a service can't reach
 Feature Management when it starts, every flag uses its code default (off) until it
 connects.
+
+## Without Feature Management
+
+When `DT_FM_SDK_KEY` is not set, each flag-reading service takes its flag values from
+`ENABLE_*` environment variables instead. It reads them once at startup, so changing a
+value means redeploying. Every variable defaults to `false`. Only `true` and `false`
+(case-insensitive) are accepted: anything else is logged and treated as `false`.
+
+| Flag key | Environment variable | Helm value |
+|---|---|---|
+| `db_not_responding` | `ENABLE_DB_NOT_RESPONDING` | `global.featureFlags.dbNotResponding` |
+| `ergo_aggregator_slowdown` | `ENABLE_ERGO_AGGREGATOR_SLOWDOWN` | `global.featureFlags.ergoAggregatorSlowdown` |
+| `factory_crisis` | `ENABLE_FACTORY_CRISIS` | `global.featureFlags.factoryCrisis` |
+| `high_cpu_usage` | `ENABLE_HIGH_CPU_USAGE` | `global.featureFlags.highCpuUsage` |
+| `credit_card_meltdown` | `ENABLE_CREDIT_CARD_MELTDOWN` | `global.featureFlags.creditCardMeltdown` |
+| `credit_card_memory_leak` | `ENABLE_CREDIT_CARD_MEMORY_LEAK` | `global.featureFlags.creditCardMemoryLeak` |
+| `credit_card_validation` | `ENABLE_CREDIT_CARD_VALIDATION` | `global.featureFlags.creditCardValidation` |
+
+Every flag-reading service reads all seven variables, and the compose files and Helm
+chart pass all of them to all four services. Set a flag once and every service that
+uses it sees the same value.
+
+**Kubernetes (Helm):**
+
+```bash
+helm upgrade --install easytrade helm/easytrade -n easytrade \
+  --set global.featureFlags.highCpuUsage=true
+```
+
+**Docker Compose:**
+
+```bash
+ENABLE_HIGH_CPU_USAGE=true make start
+```
+
+When an SDK key is set, Feature Management is the only source: `ENABLE_*` values are
+ignored, and each service logs a warning if any of them is `true`. An invalid SDK key
+also counts as set. The service logs an error and every flag stays off. It does not
+fall back to the environment variables.

@@ -7,25 +7,42 @@ namespace EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 public static class FeatureManagementProvider
 {
     /// <summary>
-    /// Creates the Dynatrace Feature Management provider from configuration, or returns
-    /// null when no SDK key is configured or the configuration is invalid (every flag
-    /// then keeps its code default).
+    /// Chooses where flag values come from:
+    /// <list type="bullet">
+    /// <item>SDK key set: the Dynatrace Feature Management provider (ENABLE_* variables
+    /// are ignored), or null when the configuration is invalid (every flag then keeps
+    /// its code default).</item>
+    /// <item>No SDK key: static values from the ENABLE_* variables, read once at startup.</item>
+    /// </list>
     /// </summary>
     public static FeatureProvider? FromConfiguration(
         IConfiguration config,
         ILoggerFactory loggerFactory
     )
     {
+        var logger = loggerFactory.CreateLogger(typeof(FeatureManagementProvider));
+        var envFlags = EnvironmentFlags.Read(config, logger);
+        var enabled = string.Join(", ", EnvironmentFlags.EnabledVariables(envFlags));
+
         var sdkKey = config[Constants.FeatureManagementSdkKey];
         if (string.IsNullOrWhiteSpace(sdkKey))
         {
-            loggerFactory
-                .CreateLogger(typeof(FeatureManagementProvider))
-                .LogInformation(
-                    "{SdkKey} not set; feature flags use their code defaults (all problem patterns off)",
-                    Constants.FeatureManagementSdkKey
-                );
-            return null;
+            var enabledOrNone = enabled.Length > 0 ? enabled : "none";
+            logger.LogInformation(
+                "{SdkKey} not set; feature flags come from ENABLE_* environment variables (enabled: {Enabled})",
+                Constants.FeatureManagementSdkKey,
+                enabledOrNone
+            );
+            return EnvironmentFlags.CreateProvider(envFlags);
+        }
+
+        if (enabled.Length > 0)
+        {
+            logger.LogWarning(
+                "{SdkKey} is set, so Dynatrace Feature Management controls the flags and {Enabled} is ignored",
+                Constants.FeatureManagementSdkKey,
+                enabled
+            );
         }
 
         try
@@ -43,13 +60,11 @@ public static class FeatureManagementProvider
         catch (Exception e)
         {
             // A malformed key or origin must not stop the service from starting.
-            loggerFactory
-                .CreateLogger(typeof(FeatureManagementProvider))
-                .LogError(
-                    e,
-                    "Invalid Feature Management configuration ({SdkKey} or origin); feature flags use their code defaults (all problem patterns off)",
-                    Constants.FeatureManagementSdkKey
-                );
+            logger.LogError(
+                e,
+                "Invalid Feature Management configuration ({SdkKey} or origin); feature flags use their code defaults (all problem patterns off)",
+                Constants.FeatureManagementSdkKey
+            );
             return null;
         }
     }

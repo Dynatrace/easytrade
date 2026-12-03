@@ -23,7 +23,7 @@ public class PluginManager(FeatureProvider? provider, ILogger<PluginManager> log
         }
         _initialized = true;
 
-        // No provider (no SDK key, or invalid configuration, already logged): flags keep their code defaults.
+        // No provider (invalid Feature Management configuration, already logged): flags keep their code defaults.
         if (provider is null)
         {
             return;

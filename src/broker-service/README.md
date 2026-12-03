@@ -50,7 +50,7 @@ When enabled, the `cardNumber` field from deposit and withdraw request bodies is
 
 If the mainframe is unreachable, returns an error, or `MAINFRAME_SERVICE_ADDRESS` is not configured, the middleware fails open and the request proceeds normally. This means `MAINFRAME_SERVICE_ADDRESS` is only required when the flag is enabled.
 
-The problem patterns are toggled in Dynatrace Feature Management. The service reads its SDK key from **DT_FM_SDK_KEY**; when it is unset, every flag keeps its code default and all problem patterns stay off. **DT_FM_CONFIG_ORIGIN** and **DT_FM_METRICS_ORIGIN** optionally override where the provider connects. See [Feature Management setup](../../docs/feature-management/index.md).
+The problem patterns are toggled in Dynatrace Feature Management. The service reads its SDK key from **DT_FM_SDK_KEY**. When it is unset, the flags are set once at startup from **ENABLE_DB_NOT_RESPONDING**, **ENABLE_HIGH_CPU_USAGE** and **ENABLE_CREDIT_CARD_VALIDATION** (all `false` by default). **DT_FM_CONFIG_ORIGIN** and **DT_FM_METRICS_ORIGIN** optionally override where the provider connects. See [Feature Management setup](../../docs/feature-management/index.md).
 
 | Environment variable | Description |
 | -------------------- | ----------- |
