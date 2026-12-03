@@ -1,0 +1,13 @@
+# Allowlist: exclude everything, then re-include only what credit-card-order-service/Dockerfile COPYs
+*
+!proto/common.proto
+!proto/credit_card_order_service.proto
+!credit-card-order-service/build.gradle
+!credit-card-order-service/settings.gradle
+!credit-card-order-service/gradlew
+!credit-card-order-service/gradle
+!credit-card-order-service/src
+
+# Not needed in the build
+credit-card-order-service/**/build
+credit-card-order-service/**/.gradle

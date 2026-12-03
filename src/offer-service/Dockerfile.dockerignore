@@ -1,0 +1,17 @@
+# Allowlist: block everything, then allow only what offer-service/Dockerfile needs to build
+# (context is src/; npm ci + `npm run build`, which runs generate-proto.sh then tsc)
+*
+
+# Protobuf contracts compiled by offer-service/generate-proto.sh
+!proto/package_service.proto
+!proto/product_service.proto
+
+# Service build inputs
+!offer-service/package.json
+!offer-service/package-lock.json
+!offer-service/tsconfig.json
+!offer-service/generate-proto.sh
+!offer-service/src
+
+# Generated at build time, never sent from the host
+offer-service/src/proto
