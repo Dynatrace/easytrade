@@ -23,12 +23,12 @@ RUN go test ./... \
 FROM alpine:3.24.1@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b
 
 RUN apk upgrade --no-cache \
-    && addgroup --system --gid 3369 easytrade \
-    && adduser --system --ingroup easytrade --uid 3369 easytrade
-USER easytrade:easytrade
-WORKDIR /home/easytrade
+    && addgroup -S -g 10001 easytrade \
+    && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u 10001 -G easytrade easytrade
+WORKDIR /app
+USER 10001:10001
 
-COPY --from=build --chown=easytrade:easytrade ["/src/db-adapter/db-adapter", "."]
+COPY --from=build ["/src/db-adapter/db-adapter", "."]
 
 EXPOSE 50051
 

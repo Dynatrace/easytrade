@@ -1,0 +1,20 @@
+# Allowlist: block everything, then allow only what background-service/Dockerfile needs to build
+# (context is src/; Go sources + go.mod/go.sum, generate-proto.sh and the protos it compiles)
+*
+
+# Protobuf contracts compiled by background-service/generate-proto.sh
+!proto/account_service.proto
+!proto/balance_service.proto
+!proto/common.proto
+!proto/pricing_service.proto
+!proto/trade_service.proto
+
+# Service build inputs
+!background-service/go.mod
+!background-service/go.sum
+!background-service/generate-proto.sh
+!background-service/**/*.go
+
+# Generated at build time, never sent from the host
+background-service/proto
+background-service/**/*.exe

@@ -1,0 +1,24 @@
+# Allowlist: block everything, then allow only what the build needs
+# (context is src/; the Dockerfile COPYs proto/ and broker-service/, then runs
+#  `dotnet test test/BrokerService.test.csproj` and `dotnet publish src/BrokerService.csproj`)
+*
+
+# Protobuf contracts referenced by src/BrokerService.csproj
+!proto/common.proto
+!proto/balance_service.proto
+!proto/instrument_service.proto
+!proto/product_service.proto
+!proto/trade_service.proto
+
+# Build-wide settings (analyzers / code-style enforcement run during build)
+!broker-service/Directory.Build.props
+!broker-service/.editorconfig
+
+# Sources: the app and its unit tests (tests run in the build stage)
+!broker-service/src
+!broker-service/test
+
+# Local build output and IDE state inside the allowed source dirs
+broker-service/**/bin
+broker-service/**/obj
+broker-service/**/*.user

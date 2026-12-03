@@ -18,12 +18,12 @@ ENV DOTNET_HOSTBUILDER__RELOADCONFIGONCHANGE=false
 
 RUN apk add --no-cache icu-libs \
     && apk upgrade --no-cache \
-    && addgroup --system --gid 3369 easytrade \
-    && adduser --system --ingroup easytrade --uid 3369 easytrade
-USER easytrade:easytrade
-WORKDIR /home/easytrade
+    && addgroup -S -g 10001 easytrade \
+    && adduser -S -D -H -h /nonexistent -s /sbin/nologin -u 10001 -G easytrade easytrade
+WORKDIR /app
+USER 10001:10001
 
-COPY --from=build --chown=easytrade:easytrade ["/publish", "./"]
+COPY --from=build ["/publish", "./"]
 
 ENV ASPNETCORE_ENVIRONMENT=Development
 ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false

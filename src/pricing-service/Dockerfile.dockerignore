@@ -1,0 +1,17 @@
+# Allowlist: block everything, then allow only what pricing-service/Dockerfile needs to build
+# (context is src/; Go sources + go.mod/go.sum, generate-proto.sh and the protos it compiles)
+*
+
+# Protobuf contracts compiled by pricing-service/generate-proto.sh
+!proto/common.proto
+!proto/pricing_service.proto
+
+# Service build inputs
+!pricing-service/go.mod
+!pricing-service/go.sum
+!pricing-service/generate-proto.sh
+!pricing-service/**/*.go
+
+# Generated at build time, never sent from the host
+pricing-service/proto
+pricing-service/**/*.exe
