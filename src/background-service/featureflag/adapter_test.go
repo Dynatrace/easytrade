@@ -3,6 +3,7 @@ package featureflag
 import (
 	"context"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -139,6 +140,41 @@ func TestStart_NoSDKKeyEnvFlagTrue_FlagOn(t *testing.T) {
 		if got, _ := a.GetBool(context.Background(), "factory_crisis", false); got != true {
 			t.Fatalf("ENABLE_FACTORY_CRISIS=%q: expected true, got %v", raw, got)
 		}
+	}
+}
+
+// The expected flag -> variable mapping, written out by hand on purpose: a typo in
+// EnvVariables must fail here rather than silently leave a pattern off.
+var expectedEnvVariables = map[string]string{
+	"db_not_responding":        "ENABLE_DB_NOT_RESPONDING",
+	"ergo_aggregator_slowdown": "ENABLE_ERGO_AGGREGATOR_SLOWDOWN",
+	"factory_crisis":           "ENABLE_FACTORY_CRISIS",
+	"high_cpu_usage":           "ENABLE_HIGH_CPU_USAGE",
+	"credit_card_meltdown":     "ENABLE_CREDIT_CARD_MELTDOWN",
+	"credit_card_memory_leak":  "ENABLE_CREDIT_CARD_MEMORY_LEAK",
+	"credit_card_validation":   "ENABLE_CREDIT_CARD_VALIDATION",
+}
+
+func TestEnvVariables_Always_MatchesExpectedMapping(t *testing.T) {
+	if !maps.Equal(EnvVariables, expectedEnvVariables) {
+		t.Fatalf("EnvVariables = %v, want %v", EnvVariables, expectedEnvVariables)
+	}
+}
+
+func TestStart_NoSDKKeyOnlyOneEnvFlagTrue_OnlyThatFlagOn(t *testing.T) {
+	for flag, variable := range expectedEnvVariables {
+		t.Run(flag, func(t *testing.T) {
+			a := startForTest(t, config.Values{EnvSDKKey: "", variable: "true"})
+
+			for other := range expectedEnvVariables {
+				want := other == flag
+				// The default is the opposite of the expectation, so a flag
+				// missing from the provider fails the comparison.
+				if got, _ := a.GetBool(context.Background(), other, !want); got != want {
+					t.Errorf("%s=true: flag %s = %v, want %v", variable, other, got, want)
+				}
+			}
+		})
 	}
 }
 

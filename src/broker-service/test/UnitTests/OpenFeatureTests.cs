@@ -59,6 +59,55 @@ public class OpenFeatureTests : IAsyncLifetime
         Assert.True(value);
     }
 
+    // The expected flag keys and variables, written out by hand on purpose: a typo in
+    // EnvironmentFlags must fail here rather than silently leave a pattern off.
+    private static readonly string[] AllFlags =
+    [
+        "db_not_responding",
+        "ergo_aggregator_slowdown",
+        "factory_crisis",
+        "high_cpu_usage",
+        "credit_card_meltdown",
+        "credit_card_memory_leak",
+        "credit_card_validation",
+    ];
+
+    [Fact]
+    public void Variables_Always_HasExactlyTheSevenKnownFlags()
+    {
+        Assert.Equal(AllFlags.Order(), EnvironmentFlags.Variables.Keys.Order());
+    }
+
+    [Theory]
+    [InlineData("db_not_responding", "ENABLE_DB_NOT_RESPONDING")]
+    [InlineData("ergo_aggregator_slowdown", "ENABLE_ERGO_AGGREGATOR_SLOWDOWN")]
+    [InlineData("factory_crisis", "ENABLE_FACTORY_CRISIS")]
+    [InlineData("high_cpu_usage", "ENABLE_HIGH_CPU_USAGE")]
+    [InlineData("credit_card_meltdown", "ENABLE_CREDIT_CARD_MELTDOWN")]
+    [InlineData("credit_card_memory_leak", "ENABLE_CREDIT_CARD_MEMORY_LEAK")]
+    [InlineData("credit_card_validation", "ENABLE_CREDIT_CARD_VALIDATION")]
+    public async Task FromConfiguration_NoSdkKeyOnlyOneEnvFlagTrue_OnlyThatFlagOn(
+        string flag,
+        string variable
+    )
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", (variable, "true")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        foreach (var other in AllFlags)
+        {
+            var expected = other == flag;
+            // The default is the opposite of the expectation, so a flag missing from
+            // the provider fails the comparison.
+            var value = await pluginManager.GetPluginState(other, !expected);
+            Assert.Equal(expected, value);
+        }
+    }
+
     [Fact]
     public async Task FromConfiguration_NoSdkKeyEnvFlagTrue_FlagOn()
     {
