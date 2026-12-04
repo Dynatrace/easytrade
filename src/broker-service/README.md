@@ -38,7 +38,7 @@ straight from your editor. Plus `/version`, `/livez` and `/readyz`.
 
 ### Db not responding
 
-When enabled, no new records will be added to Trade table, as they will fail. Problem pattern can be enabled using the api provided with the feature flag service.
+When enabled, no new records will be added to Trade table, as they will fail.
 
 ### High CPU usage
 
