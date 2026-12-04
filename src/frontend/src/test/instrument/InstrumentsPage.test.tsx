@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest"
-import { render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router"
 import { FormatterWrapper, UserContextWrapper } from "../providers"
@@ -7,6 +7,7 @@ import InstrumentsPage from "../../pages/protected/Instruments"
 import { Instrument } from "../../api/instrument"
 import { getTradingSignals, TradingSignal } from "../../api/signal"
 import { instrumentKeys, userKeys } from "../../utils/queryKeys"
+import { FakeEventSource } from "../fakeEventSource"
 
 vi.mock("../../api/signal", () => ({ getTradingSignals: vi.fn() }))
 
@@ -40,7 +41,7 @@ function renderPage() {
         address: "test address 123",
     })
     client.setQueryData(instrumentKeys.byUser(TEST_USER_ID), [instrument])
-    const { container } = render(
+    return render(
         <QueryClientProvider client={client}>
             <UserContextWrapper>
                 <MemoryRouter>
@@ -51,7 +52,6 @@ function renderPage() {
             </UserContextWrapper>
         </QueryClientProvider>
     )
-    return container
 }
 
 describe("InstrumentsPage", () => {
@@ -62,7 +62,7 @@ describe("InstrumentsPage", () => {
     test("waits for the trading signals before showing the instruments", () => {
         vi.mocked(getTradingSignals).mockReturnValue(new Promise(() => {}))
 
-        const container = renderPage()
+        const { container } = renderPage()
 
         expect(container.querySelector(".page-spinner")).toBeInTheDocument()
         expect(screen.queryByText("AAA")).not.toBeInTheDocument()
@@ -90,4 +90,76 @@ describe("InstrumentsPage", () => {
         expect(await screen.findByText("Instruments")).toBeInTheDocument()
         expect(screen.queryByText("Buy")).not.toBeInTheDocument()
     })
+
+    describe("when a flag changes in Feature Management", () => {
+        beforeEach(() => {
+            FakeEventSource.reset()
+            vi.stubGlobal("EventSource", FakeEventSource)
+        })
+
+        afterEach(() => {
+            vi.unstubAllGlobals()
+        })
+
+        test("reloads the signals when trading_signals changes", async () => {
+            vi.mocked(getTradingSignals)
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([buySignal])
+            renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => flagsChanged(["trading_signals"]))
+
+            expect(await screen.findByText("Buy")).toBeInTheDocument()
+        })
+
+        test("shows the spinner while the signals reload", async () => {
+            vi.mocked(getTradingSignals)
+                .mockResolvedValueOnce([])
+                .mockReturnValueOnce(new Promise(() => {}))
+            const { container } = renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => flagsChanged(["trading_signals"]))
+
+            await waitFor(() =>
+                expect(
+                    container.querySelector(".page-spinner")
+                ).toBeInTheDocument()
+            )
+        })
+
+        test("ignores changes to other flags", async () => {
+            vi.mocked(getTradingSignals).mockResolvedValue([])
+            renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => flagsChanged(["high_cpu_usage"]))
+
+            expect(getTradingSignals).toHaveBeenCalledTimes(1)
+        })
+
+        test("closes the stream when leaving the page", async () => {
+            vi.mocked(getTradingSignals).mockResolvedValue([])
+            const { unmount } = renderPage()
+            await screen.findByText("Instruments")
+
+            unmount()
+
+            expect(FakeEventSource.instances[0].closed).toBe(true)
+        })
+    })
 })
+
+const buySignal: TradingSignal = {
+    instrumentId: "a",
+    signal: "buy",
+    hitRate: 0.47,
+}
+
+function flagsChanged(flags: string[]) {
+    FakeEventSource.instances[0].emit(
+        "flags-changed",
+        JSON.stringify({ flags })
+    )
+}

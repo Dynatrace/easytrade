@@ -1,12 +1,19 @@
-import { useEffect, useMemo } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { useCallback, useEffect, useMemo } from "react"
 import InstrumentsGrid from "../../components/instrument/InstrumentsGrid"
 import { PageSpinner } from "../../components/PageSpinner"
 import { useAuthUser } from "../../contexts/UserContext/context"
+import { useFlagChanges } from "../../hooks/useFlagChanges"
 import { useInstrumentsQuery } from "../../hooks/useInstruments"
-import { useTradingSignalsQuery } from "../../hooks/useTradingSignals"
+import {
+    TRADING_SIGNALS_FLAG,
+    useTradingSignalsQuery,
+} from "../../hooks/useTradingSignals"
+import { signalKeys } from "../../utils/queryKeys"
 
 export default function InstrumentsPage() {
     const { userId } = useAuthUser()
+    const queryClient = useQueryClient()
     const { data: instruments } = useInstrumentsQuery(userId)
     // The page waits for the trading signals, so a slow trading_signals release slows
     // down the whole page. With the flag off the broker answers immediately.
@@ -15,6 +22,13 @@ export default function InstrumentsPage() {
         isPending: signalsPending,
         error: signalsError,
     } = useTradingSignalsQuery(userId)
+
+    // When the flag changes in Feature Management, reload the signals as if the page had
+    // just been opened: the spinner shows for as long as the new variant takes.
+    const reloadSignals = useCallback(() => {
+        void queryClient.resetQueries({ queryKey: signalKeys.byUser(userId) })
+    }, [queryClient, userId])
+    useFlagChanges(TRADING_SIGNALS_FLAG, reloadSignals)
 
     useEffect(() => {
         if (signalsError) {

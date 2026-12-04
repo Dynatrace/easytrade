@@ -66,3 +66,12 @@ targeting key. The flag has no environment variable: without Feature Management 
 `off`. **TRADING_SIGNALS_REPLAY_HOURS** (default 12, 1 to 24) sets how many hours of
 prices each signal replays, and so how slow `v1` is. See
 [Trading Signals](../../docs/use-cases/trading-signals.md).
+
+## Flag change events
+
+`GET /v1/feature-flags/events` is a server-sent event stream: each Feature Management
+change sends a `flags-changed` event with `{"flags":[...]}` (the changed flag keys, or an
+empty list when the provider doesn't say). The Instruments page uses it to reload its
+signals. Each connection ends after 5 minutes (the browser reconnects), with a heartbeat
+every 15 seconds. Without Feature Management the endpoint answers `204 No Content`. The
+problem-pattern middleware skips this endpoint.

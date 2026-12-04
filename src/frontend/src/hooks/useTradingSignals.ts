@@ -2,6 +2,9 @@ import { queryOptions, useQuery } from "@tanstack/react-query"
 import { getTradingSignals } from "../api/signal"
 import { signalKeys } from "../utils/queryKeys"
 
+/** The Feature Management flag that releases Trading Signals. */
+export const TRADING_SIGNALS_FLAG = "trading_signals"
+
 // Not cached: every visit to the Instruments page asks the broker again, so the page
 // shows the cost of the trading_signals variant each time (the app's default caches
 // queries for a minute). No retries: on an error the page shows the instruments

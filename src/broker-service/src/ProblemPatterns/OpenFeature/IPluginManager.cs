@@ -10,4 +10,16 @@ public interface IPluginManager
     /// Management serve different variants to different callers.
     /// </summary>
     Task<string> GetStringValue(string flagKey, string defaultValue, string? targetingKey = null);
+
+    /// <summary>
+    /// Whether flag values can change while the service runs: true with Dynatrace Feature
+    /// Management, false for ENABLE_* values (read once at startup) or without a provider.
+    /// </summary>
+    bool SupportsLiveUpdates { get; }
+
+    /// <summary>
+    /// Raised when the flag configuration changes, with the keys of the changed flags.
+    /// The list is empty when the provider doesn't say which flags changed.
+    /// </summary>
+    event Action<IReadOnlyList<string>>? FlagsChanged;
 }

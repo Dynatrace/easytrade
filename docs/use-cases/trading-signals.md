@@ -30,6 +30,11 @@ The page asks for the signals on every visit, without caching, so each visit sho
 current variant's cost. If the signals request fails, the page shows the cards without
 badges. Other pages don't call the signals endpoint.
 
+You don't need to refresh the page after changing the flag. While the Instruments page is
+open, it listens to `broker-service` for flag changes and reloads the signals a few
+seconds after you change the flag in Feature Management, with a spinner for as long as the
+new variant takes. See [Live reload](#live-reload).
+
 ## The story
 
 | Step | Flag value | What happens |
@@ -170,6 +175,37 @@ Alert when the value is above `1000000` (microseconds, so 1 second) in 3 of 5 sa
 With these settings, a problem opened about 5 minutes after `v1` was turned on and closed
 about 6 minutes after the rollback to `off`.
 
+## Live reload
+
+`broker-service` relays Feature Management changes to the browser as server-sent events at
+`GET /broker-service/v1/feature-flags/events`. The Dynatrace provider tells the broker
+when the flag configuration changes; the broker sends a `flags-changed` event with the
+changed flag keys, and the Instruments page reloads its signals when the list includes
+`trading_signals` (or is empty). In our tests the event arrived about 5 seconds after the
+change, and the broker was already serving the new variant by then.
+
+- The current provider lists every flag on each change, so changing any flag, a problem
+  pattern for example, also reloads the signals once.
+- Each connection ends after 5 minutes and the browser reconnects. A heartbeat every 15
+  seconds keeps proxies from closing it.
+- The problem-pattern middleware (`HighCpuUsage`, `CreditCardValidation`) skips this
+  endpoint, so `HighCpuUsage` doesn't burn CPU on every connection.
+- Without Feature Management (no `DT_FM_SDK_KEY`) flags can't change at runtime: the
+  endpoint answers `204 No Content`, the browser doesn't reconnect, and the page behaves as
+  before.
+
+Every connection is a long request in Dynatrace. In our tests the stream's requests were
+counted in `broker-service`'s service metrics and pushed the service's p90 response time
+from about 70 ms to about 1.3 s, while the p50 stayed at about 12 ms. To keep them out,
+stop OneAgent from tracing them in **Settings > Collect and capture > Distributed tracing >
+Trace sampling for HTTP requests**: add a rule for the path `/v1/feature-flags/events`
+(equals, any HTTP method) with **Disable tracing for matching HTTP requests** turned on,
+scoped to the `broker-service` process group. In our tests, about 5 minutes after the rule
+was created the stream's spans and its entry in `dt.service.request.count` were gone and the
+service's p90 was back to about 50–70 ms, while the other `broker-service` requests were
+still traced. The stream itself keeps working; only its tracing is off. Endpoint detection
+rules ("Suppress request") did not work for it: OneAgent names these endpoints itself.
+
 ## Tuning and safety
 
 `v1` uses the broker's CPU while it computes. Measured on Kubernetes with the Helm
@@ -196,3 +232,5 @@ deployment uses: every deployment that shares the key gets the change.
 - `src/broker-service/src/Entities/Signals/` — endpoint, service, and signal calculation
 - `src/frontend/src/components/instrument/SignalBadge.tsx` — the badge
 - `src/frontend/src/pages/protected/Instruments.tsx` — loads the signals
+- `src/broker-service/src/Entities/FeatureFlags/` — the flag-change event stream
+- `src/frontend/src/hooks/useFlagChanges.ts` — listens to it

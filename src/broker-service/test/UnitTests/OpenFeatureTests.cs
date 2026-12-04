@@ -238,6 +238,66 @@ public class OpenFeatureTests : IAsyncLifetime
         Assert.IsType<DynatraceProvider>(provider);
     }
 
+    [Fact]
+    public async Task SupportsLiveUpdates_NoSdkKey_False()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: "", ("ENABLE_HIGH_CPU_USAGE", "true")),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        Assert.False(pluginManager.SupportsLiveUpdates);
+    }
+
+    [Fact]
+    public async Task SupportsLiveUpdates_NoProvider_False()
+    {
+        var pluginManager = await BuildPluginManager(provider: null);
+
+        Assert.False(pluginManager.SupportsLiveUpdates);
+    }
+
+    [Fact]
+    public void SupportsLiveUpdates_SdkKeySet_True()
+    {
+        // Not initialized: that would fetch the configuration.
+        var pluginManager = new PluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(FakeSdkKey),
+                NullLoggerFactory.Instance
+            ),
+            NullLogger<PluginManager>.Instance
+        );
+
+        Assert.True(pluginManager.SupportsLiveUpdates);
+    }
+
+    [Fact]
+    public async Task FlagsChanged_ProviderConfigurationChanged_RaisedWithChangedFlags()
+    {
+        var provider = WithFlag(Constants.HighCpuUsage, false);
+        var pluginManager = await BuildPluginManager(provider);
+        var changed = new TaskCompletionSource<IReadOnlyList<string>>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        pluginManager.FlagsChanged += flags => changed.TrySetResult(flags);
+
+        await provider.UpdateFlagsAsync(
+            new Dictionary<string, Flag>
+            {
+                [Constants.TradingSignals] = new Flag<string>(
+                    new Dictionary<string, string> { ["v1"] = "v1" },
+                    "v1"
+                ),
+            }
+        );
+        var flags = await changed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Contains(Constants.TradingSignals, flags);
+    }
+
     private static InMemoryProvider WithFlag(string key, bool enabled) =>
         new(
             new Dictionary<string, Flag>
