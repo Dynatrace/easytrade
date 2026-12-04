@@ -1,6 +1,7 @@
 # Feature Management setup
 
-> **Audience:** Anyone deploying EasyTrade who wants to turn problem patterns on and off.
+> **Audience:** Anyone deploying EasyTrade who wants to turn problem patterns and use-case
+> features on and off.
 
 EasyTrade's feature flags live in **Dynatrace Feature Management**. Each service that
 reads a flag uses the [Dynatrace OpenFeature provider](https://github.com/orgs/Dynatrace/repositories?q=openfeature)
@@ -26,6 +27,12 @@ the services look flags up by key.
 | `credit_card_memory_leak` | Boolean | off | credit-card-order-service | The service leaks heap until the JVM runs out of memory and restarts. See [CreditCardMemoryLeak](../problem-patterns/credit-card-memory-leak.md). |
 | `high_cpu_usage` | Boolean | off | broker-service, background-service | Slows broker-service and burns CPU. On Kubernetes, background-service also lowers broker-service's CPU limit. See [HighCpuUsage](../problem-patterns/high-cpu-usage.md). |
 | `credit_card_validation` | Boolean | off | broker-service | Deposits and withdrawals are validated against the mainframe service first. See [CreditCardValidation](../problem-patterns/credit-card-validation.md). |
+
+The [use cases](../use-cases/index.md) add these flags:
+
+| Flag key | Type | Variants | Default | Read by | What it does |
+|---|---|---|---|---|---|
+| `trading_signals` | String | `off`, `v1`, `v2` | `off` | broker-service | Buy/Hold/Sell badges on the Instruments page (hit rate in the tooltip). `v1` is a slow release, `v2` the fixed one. The account ID is the targeting key. See [Trading Signals](../use-cases/trading-signals.md). |
 
 A flag that is missing from Feature Management behaves like a flag that is off.
 
@@ -101,6 +108,9 @@ value means redeploying. Every variable defaults to `false`. Only `true` and `fa
 Every flag-reading service reads all seven variables, and the compose files and Helm
 chart pass all of them to all four services. Set a flag once and every service that
 uses it sees the same value.
+
+The use-case flags have no environment variable: without Feature Management they stay
+off.
 
 **Kubernetes (Helm):**
 

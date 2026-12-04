@@ -55,3 +55,14 @@ The problem patterns are toggled in Dynatrace Feature Management. The service re
 | Environment variable | Description |
 | -------------------- | ----------- |
 | `MAINFRAME_SERVICE_ADDRESS` | Base URL of the mainframe service (e.g. `https://<mainframe-host>:<port>`). Only required when the flag is enabled. |
+
+## Trading Signals
+
+`GET /v1/instrument/signals?accountId=` returns a Buy/Hold/Sell signal and hit rate per
+instrument for the Instruments page. The `trading_signals` string flag selects the
+release: `off` (empty list), `v1` (slow: one price request per instrument and a quadratic
+calculation) or `v2` (one batched request, single pass). The account ID is the flag's
+targeting key. The flag has no environment variable: without Feature Management it is
+`off`. **TRADING_SIGNALS_REPLAY_HOURS** (default 12, 1 to 24) sets how many hours of
+prices each signal replays, and so how slow `v1` is. See
+[Trading Signals](../../docs/use-cases/trading-signals.md).

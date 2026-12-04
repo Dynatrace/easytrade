@@ -329,6 +329,18 @@ Services pick up the change within about 10 seconds.
 > for example `ENABLE_HIGH_CPU_USAGE=true make start`. See
 > [Without Feature Management](docs/feature-management/index.md#without-feature-management).
 
+## Feature Management use cases
+
+Besides problem patterns, easyTrade has features released through Feature Management
+flags, for demoing everyday flag work:
+
+- Trading Signals (`trading_signals`: `off`, `v1`, `v2`) - Buy/Hold/Sell badges on the
+  Instruments page (hit rate in the tooltip). `v1` slows the Instruments page down, `off` rolls
+  it back, and `v2` is the fixed release.
+
+See [Feature Management use cases](docs/use-cases/index.md). These flags only work with
+Feature Management: without an SDK key they stay off.
+
 ## EasyTrade on Dynatrace - how to configure
 
 All Dynatrace configuration required for Easytrade should be applied using [Monaco](https://github.com/Dynatrace/dynatrace-configuration-as-code). More information on how to deploy it can be found in the [`monaco` directory](./monaco).
