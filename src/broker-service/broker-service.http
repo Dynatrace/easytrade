@@ -14,6 +14,9 @@ GET {{baseUrl}}/v1/instrument
 ### List instruments for account
 GET {{baseUrl}}/v1/instrument?accountId={{accountId}}
 
+### Trading signals for account (empty while the trading_signals flag is off)
+GET {{baseUrl}}/v1/instrument/signals?accountId={{accountId}}
+
 ### Get account balance
 GET {{baseUrl}}/v1/balance/{{accountId}}
 

@@ -1,0 +1,93 @@
+import "@testing-library/jest-dom/vitest"
+import { render, screen } from "@testing-library/react"
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { MemoryRouter } from "react-router"
+import { FormatterWrapper, UserContextWrapper } from "../providers"
+import InstrumentsPage from "../../pages/protected/Instruments"
+import { Instrument } from "../../api/instrument"
+import { getTradingSignals, TradingSignal } from "../../api/signal"
+import { instrumentKeys, userKeys } from "../../utils/queryKeys"
+
+vi.mock("../../api/signal", () => ({ getTradingSignals: vi.fn() }))
+
+const TEST_USER_ID = "1"
+
+const instrument: Instrument = {
+    id: "a",
+    code: "AAA",
+    name: "AAA Inc",
+    description: "AAA Incorporated",
+    productId: 1,
+    productName: "Share",
+    amount: 0,
+    price: {
+        timestamp: "2026-12-03T10:00:00Z",
+        open: 10,
+        high: 11,
+        low: 9,
+        close: 10.5,
+    },
+}
+
+function renderPage() {
+    const client = new QueryClient()
+    client.setQueryData(userKeys.byId(TEST_USER_ID), {
+        id: TEST_USER_ID,
+        firstName: "First",
+        lastName: "Last",
+        email: "test@email.com",
+        packageType: "1",
+        address: "test address 123",
+    })
+    client.setQueryData(instrumentKeys.byUser(TEST_USER_ID), [instrument])
+    const { container } = render(
+        <QueryClientProvider client={client}>
+            <UserContextWrapper>
+                <MemoryRouter>
+                    <FormatterWrapper>
+                        <InstrumentsPage />
+                    </FormatterWrapper>
+                </MemoryRouter>
+            </UserContextWrapper>
+        </QueryClientProvider>
+    )
+    return container
+}
+
+describe("InstrumentsPage", () => {
+    afterEach(() => {
+        vi.mocked(getTradingSignals).mockReset()
+    })
+
+    test("waits for the trading signals before showing the instruments", () => {
+        vi.mocked(getTradingSignals).mockReturnValue(new Promise(() => {}))
+
+        const container = renderPage()
+
+        expect(container.querySelector(".page-spinner")).toBeInTheDocument()
+        expect(screen.queryByText("AAA")).not.toBeInTheDocument()
+    })
+
+    test("shows the instruments with their signals once loaded", async () => {
+        const signal: TradingSignal = {
+            instrumentId: "a",
+            signal: "buy",
+            hitRate: 0.47,
+        }
+        vi.mocked(getTradingSignals).mockResolvedValue([signal])
+
+        renderPage()
+
+        expect(await screen.findByText("Buy")).toBeInTheDocument()
+    })
+
+    test("shows the instruments without signals when the signals fail", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        vi.mocked(getTradingSignals).mockRejectedValue(new Error("boom"))
+
+        renderPage()
+
+        expect(await screen.findByText("Instruments")).toBeInTheDocument()
+        expect(screen.queryByText("Buy")).not.toBeInTheDocument()
+    })
+})

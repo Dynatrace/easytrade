@@ -4,6 +4,7 @@ using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using OpenFeature;
+using OpenFeature.Model;
 using OpenFeature.Providers.Memory;
 
 namespace EasyTrade.BrokerService.Test.UnitTests;
@@ -57,6 +58,42 @@ public class OpenFeatureTests : IAsyncLifetime
         var value = await pluginManager.GetPluginState(Constants.DbNotResponding, true);
 
         Assert.True(value);
+    }
+
+    [Fact]
+    public async Task GetStringValue_FlagSet_ReturnsVariantValue()
+    {
+        var pluginManager = await BuildPluginManager(WithStringFlag(Constants.TradingSignals, _ => "v2"));
+
+        var value = await pluginManager.GetStringValue(Constants.TradingSignals, "off");
+
+        Assert.Equal("v2", value);
+    }
+
+    [Fact]
+    public async Task GetStringValue_FlagMissing_ReturnsDefault()
+    {
+        var pluginManager = await BuildPluginManager(new InMemoryProvider(new Dictionary<string, Flag>()));
+
+        var value = await pluginManager.GetStringValue(Constants.TradingSignals, "off");
+
+        Assert.Equal("off", value);
+    }
+
+    [Fact]
+    public async Task GetStringValue_WithTargetingKey_ServesVariantForThatKey()
+    {
+        var pluginManager = await BuildPluginManager(
+            WithStringFlag(
+                Constants.TradingSignals,
+                context => context.TargetingKey == "account-a" ? "v1" : "v2"
+            )
+        );
+
+        var forA = await pluginManager.GetStringValue(Constants.TradingSignals, "off", "account-a");
+        var forB = await pluginManager.GetStringValue(Constants.TradingSignals, "off", "account-b");
+
+        Assert.Equal(("v1", "v2"), (forA, forB));
     }
 
     // The expected flag keys and variables, written out by hand on purpose: a typo in
@@ -208,6 +245,22 @@ public class OpenFeatureTests : IAsyncLifetime
                 [key] = new Flag<bool>(
                     new Dictionary<string, bool> { ["on"] = true, ["off"] = false },
                     enabled ? "on" : "off"
+                ),
+            }
+        );
+
+    // Variants named after their values (off, v1, v2); the evaluator picks one per context.
+    private static InMemoryProvider WithStringFlag(
+        string key,
+        Func<EvaluationContext, string> variantFor
+    ) =>
+        new(
+            new Dictionary<string, Flag>
+            {
+                [key] = new Flag<string>(
+                    new Dictionary<string, string> { ["off"] = "off", ["v1"] = "v1", ["v2"] = "v2" },
+                    "off",
+                    variantFor
                 ),
             }
         );

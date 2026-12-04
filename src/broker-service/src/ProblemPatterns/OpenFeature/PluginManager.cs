@@ -1,5 +1,6 @@
 using OpenFeature;
 using OpenFeature.Constant;
+using OpenFeature.Model;
 
 namespace EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 
@@ -14,6 +15,21 @@ public class PluginManager(FeatureProvider? provider, ILogger<PluginManager> log
 
     public Task<bool> GetPluginState(string pluginName, bool defaultValue) =>
         _openFeature.GetClient().GetBooleanValueAsync(pluginName, defaultValue);
+
+    public Task<string> GetStringValue(
+        string flagKey,
+        string defaultValue,
+        string? targetingKey = null
+    ) =>
+        _openFeature
+            .GetClient()
+            .GetStringValueAsync(
+                flagKey,
+                defaultValue,
+                targetingKey is null
+                    ? null
+                    : EvaluationContext.Builder().SetTargetingKey(targetingKey).Build()
+            );
 
     public async Task InitializeAsync()
     {

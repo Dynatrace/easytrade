@@ -5,6 +5,8 @@ using EasyTrade.BrokerService.Entities.Instruments.Service;
 using EasyTrade.BrokerService.Entities.Portfolio.Service;
 using EasyTrade.BrokerService.Entities.Prices.ServiceConnector;
 using EasyTrade.BrokerService.Entities.Products.Repository;
+using EasyTrade.BrokerService.Entities.Signals;
+using EasyTrade.BrokerService.Entities.Signals.Service;
 using EasyTrade.BrokerService.Entities.Trades.Notification;
 using EasyTrade.BrokerService.Entities.Trades.Repository;
 using EasyTrade.BrokerService.Entities.Trades.Scheduler;
@@ -42,7 +44,14 @@ public static class BrokerServiceDependencyExtension
     private static IServiceCollection AddInstrumentDependency(this IServiceCollection services) =>
         services
             .AddTransient<IInstrumentRepository, InstrumentRepository>()
-            .AddTransient<IInstrumentService, InstrumentService>();
+            .AddTransient<IInstrumentService, InstrumentService>()
+            .AddTransient<ITradingSignalService, TradingSignalService>()
+            .AddSingleton(sp =>
+                TradingSignalSettings.FromConfiguration(
+                    sp.GetRequiredService<IConfiguration>(),
+                    sp.GetRequiredService<ILogger<TradingSignalSettings>>()
+                )
+            );
 
     private static IServiceCollection AddPriceDependency(this IServiceCollection services) =>
         services.AddTransient<IPriceServiceConnector, PriceServiceConnector>();
