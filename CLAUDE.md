@@ -106,7 +106,7 @@ Feature flags control seven problem patterns (`DbNotResponding`, `ErgoAggregator
 
 The four flag-reading services (`broker-service`, `background-service`, `credit-card-order-service`, `offer-service`) evaluate flags in-process with the Dynatrace OpenFeature provider, configured from `DT_FM_SDK_KEY` (optional `DT_FM_CONFIG_ORIGIN` / `DT_FM_METRICS_ORIGIN`). Without an SDK key, each service registers OpenFeature's in-memory provider filled once at startup from `ENABLE_*` env vars (e.g. `ENABLE_HIGH_CPU_USAGE=true`; Helm `global.featureFlags.*`), all `false` by default. With a key, `ENABLE_*` is ignored. Every flag service reads all seven `ENABLE_*` vars, and the compose files and Helm chart pass all seven to all four services. Never commit an SDK key: Helm reads it from a Secret (`global.featureManagement`), compose from the shell.
 
-Use-case flags are separate from problem patterns and have no `ENABLE_*` variable (off without Feature Management): `trading_signals` (string `off`/`v1`/`v2`, broker-service, account ID as targeting key) — see `docs/use-cases/`.
+Use-case flags are separate from problem patterns and have no `ENABLE_*` variable (off without Feature Management): `trading_signals` (string `off`/`v1`/`v2`, broker-service, account ID as targeting key) and `quick_buy_order_limit` (number, max quick-buy order value, no limit when unset, broker-service, account ID as targeting key) — see `docs/use-cases/`.
 
 ## Dynatrace / Observability
 

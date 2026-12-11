@@ -12,3 +12,4 @@ problem-pattern flags; see [Feature Management setup](../feature-management/inde
 | Use case | Flag key | Shows |
 |---|---|---|
 | [Trading Signals](trading-signals.md) | `trading_signals` | A release that slows the Instruments page down, the rollback, and the fixed release |
+| [Order Limit](order-limit.md) | `quick_buy_order_limit` | A wrong value in a flag that rejects quick buys while the service looks healthy, and the fix |

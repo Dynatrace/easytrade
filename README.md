@@ -337,6 +337,9 @@ flags, for demoing everyday flag work:
 - Trading Signals (`trading_signals`: `off`, `v1`, `v2`) - Buy/Hold/Sell badges on the
   Instruments page (hit rate in the tooltip). `v1` slows the Instruments page down, `off` rolls
   it back, and `v2` is the fixed release.
+- Order Limit (`quick_buy_order_limit`: a dollar amount) - quick buys worth more than the
+  value are rejected. A wrong value shows up in the business metrics while the service
+  looks healthy.
 
 See [Feature Management use cases](docs/use-cases/index.md). These flags only work with
 Feature Management: without an SDK key they stay off.

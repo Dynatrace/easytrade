@@ -33,6 +33,7 @@ The [use cases](../use-cases/index.md) add these flags:
 | Flag key | Type | Variants | Default | Read by | What it does |
 |---|---|---|---|---|---|
 | `trading_signals` | String | `off`, `v1`, `v2` | `off` | broker-service | Buy/Hold/Sell badges on the Instruments page (hit rate in the tooltip). `v1` is a slow release, `v2` the fixed one. The account ID is the targeting key. See [Trading Signals](../use-cases/trading-signals.md). |
+| `quick_buy_order_limit` | Number | any dollar amount | no limit | broker-service | Quick buys worth more than the value are rejected with a 400. The account ID is the targeting key. See [Order Limit](../use-cases/order-limit.md). |
 
 A flag that is missing from Feature Management behaves like a flag that is off.
 
