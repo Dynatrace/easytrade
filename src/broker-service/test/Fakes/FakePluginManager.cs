@@ -46,7 +46,14 @@ public class FakePluginManager(Func<string, string?, string?> stringValue) : IPl
         remove => _flagsChanged -= value;
     }
 
-    public void RaiseFlagsChanged(params string[] flags) => _flagsChanged?.Invoke(flags);
+    /// <summary>Starts at 0 unless a test sets it; each <see cref="RaiseFlagsChanged"/> adds one.</summary>
+    public long ConfigurationVersion { get; set; }
+
+    public void RaiseFlagsChanged(params string[] flags)
+    {
+        ConfigurationVersion++;
+        _flagsChanged?.Invoke(flags);
+    }
 
     public Task InitializeAsync() => Task.CompletedTask;
 

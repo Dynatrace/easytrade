@@ -395,6 +395,22 @@ public class OpenFeatureTests : IAsyncLifetime
         Assert.Contains(Constants.TradingSignals, flags);
     }
 
+    [Fact]
+    public async Task ConfigurationVersion_ProviderConfigurationChanged_CountedBeforeListenersRun()
+    {
+        var provider = WithFlag(Constants.HighCpuUsage, false);
+        var pluginManager = await BuildPluginManager(provider);
+        var seen = new TaskCompletionSource<long>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        pluginManager.FlagsChanged += _ => seen.TrySetResult(pluginManager.ConfigurationVersion);
+
+        await provider.UpdateFlagsAsync(new Dictionary<string, Flag>());
+        var version = await seen.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(1, version);
+    }
+
     private static InMemoryProvider WithFlag(string key, bool enabled) =>
         new(
             new Dictionary<string, Flag>

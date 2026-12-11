@@ -26,6 +26,12 @@ public interface IPluginManager
     bool SupportsLiveUpdates { get; }
 
     /// <summary>
+    /// How many flag configuration changes the service has seen since it started. Raised
+    /// before <see cref="FlagsChanged"/>, so a listener sees the new count.
+    /// </summary>
+    long ConfigurationVersion { get; }
+
+    /// <summary>
     /// Raised when the flag configuration changes, with the keys of the changed flags.
     /// The list is empty when the provider doesn't say which flags changed.
     /// </summary>

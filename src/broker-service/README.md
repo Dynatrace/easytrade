@@ -82,5 +82,9 @@ limited. See [Order Limit](../../docs/use-cases/order-limit.md).
 change sends a `flags-changed` event with `{"flags":[...]}` (the changed flag keys, or an
 empty list when the provider doesn't say). The Instruments page uses it to reload its
 signals. Each connection ends after 5 minutes or when the service shuts down (the browser
-reconnects), with a heartbeat every 15 seconds. Without Feature Management the endpoint
-answers `204 No Content`. The problem-pattern middleware skips this endpoint.
+reconnects), with a heartbeat every 15 seconds. Every connection starts with a
+`flags-connected` event, and every event's ID is the configuration version; when the
+browser reconnects with an older `Last-Event-ID`, the new connection starts with a
+`flags-changed` event with an empty list, so changes in between aren't lost. Without
+Feature Management the endpoint sends a single `flags-unsupported` event and ends. The
+problem-pattern middleware skips this endpoint.

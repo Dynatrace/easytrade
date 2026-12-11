@@ -30,6 +30,10 @@ public class PluginManager(
     // it's filled once from ENABLE_* at startup and never updated.
     public bool SupportsLiveUpdates => _featureManagement;
 
+    private long _configurationVersion;
+
+    public long ConfigurationVersion => Interlocked.Read(ref _configurationVersion);
+
     public event Action<IReadOnlyList<string>>? FlagsChanged;
 
     public Task<bool> GetPluginState(string pluginName, bool defaultValue) =>
@@ -114,6 +118,7 @@ public class PluginManager(
         // Empty when the provider doesn't say which flags changed.
         var flags = payload?.FlagsChanged ?? [];
         logger.LogInformation("Feature flag configuration changed (flags: {Flags})", flags);
+        Interlocked.Increment(ref _configurationVersion);
         try
         {
             FlagsChanged?.Invoke(flags);

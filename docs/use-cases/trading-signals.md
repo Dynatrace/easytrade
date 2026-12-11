@@ -190,11 +190,17 @@ change, and the broker was already serving the new variant by then.
   seconds keeps proxies from closing it. A connection also ends when the broker starts
   shutting down, so open Instruments pages don't delay a rollout (Kestrel would otherwise
   wait up to 30 seconds for them).
+- No change is lost between two connections: each event carries the configuration version
+  as its ID, and when the browser reconnects with an older one the broker starts the new
+  connection with a `flags-changed` event with an empty list. If the browser gives up on the
+  stream (it does after an error answer, such as a 502 while the broker restarts), the page
+  opens a new one, waiting 1 second and doubling up to 30, and refreshes the signals once
+  it's open.
 - The problem-pattern middleware (`HighCpuUsage`, `CreditCardValidation`) skips this
   endpoint, so `HighCpuUsage` doesn't burn CPU on every connection.
 - Without Feature Management (no `DT_FM_SDK_KEY`) flags can't change at runtime: the
-  endpoint answers `204 No Content`, the browser doesn't reconnect, and the page behaves as
-  before.
+  endpoint sends a single `flags-unsupported` event, the page closes the stream, and it
+  behaves as before.
 
 Every connection is a long request in Dynatrace. In our tests the stream's requests were
 counted in `broker-service`'s service metrics and pushed the service's p90 response time

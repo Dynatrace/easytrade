@@ -24,19 +24,88 @@ public class FeatureFlagEventsTests
     private static readonly TimeSpan TestTimeout = TimeSpan.FromSeconds(10);
 
     [Fact]
-    public async Task WriteAsync_NoLiveUpdates_Returns204()
+    public async Task WriteAsync_NoLiveUpdates_SendsUnsupportedEventAndEnds()
     {
-        var context = new DefaultHttpContext();
+        var (context, body) = ContextWithBody();
 
-        await FlagChangeStream.WriteAsync(
-            context.Response,
-            new FakePluginManager { SupportsLiveUpdates = false },
-            Long,
-            Long,
-            CancellationToken.None
+        await FlagChangeStream
+            .WriteAsync(
+                context.Response,
+                new FakePluginManager { SupportsLiveUpdates = false },
+                Long,
+                Long,
+                CancellationToken.None
+            )
+            .WaitAsync(TestTimeout);
+
+        Assert.Equal("event: flags-unsupported\ndata: {}\n\n", body.Text);
+    }
+
+    [Fact]
+    public async Task WriteAsync_Connected_SendsConnectedEventWithCurrentVersion()
+    {
+        var plugins = new FakePluginManager
+        {
+            SupportsLiveUpdates = true,
+            ConfigurationVersion = 3,
+        };
+        var (context, body) = ContextWithBody();
+
+        var text = await ConnectAndReadOpening(plugins, context, body);
+
+        Assert.Contains(
+            $"id: {FlagChangeStream.EventId(3)}\nevent: flags-connected\ndata: {{}}\n\n",
+            text
         );
+    }
 
-        Assert.Equal(StatusCodes.Status204NoContent, context.Response.StatusCode);
+    [Fact]
+    public async Task WriteAsync_ReconnectAfterChange_StartsWithChangeOfUnknownFlags()
+    {
+        var plugins = new FakePluginManager
+        {
+            SupportsLiveUpdates = true,
+            ConfigurationVersion = 3,
+        };
+        var (context, body) = ContextWithBody(lastEventId: FlagChangeStream.EventId(2));
+
+        var text = await ConnectAndReadOpening(plugins, context, body);
+
+        Assert.Contains(
+            $"id: {FlagChangeStream.EventId(3)}\nevent: flags-changed\ndata: {{\"flags\":[]}}\n\n",
+            text
+        );
+    }
+
+    [Fact]
+    public async Task WriteAsync_ReconnectFromAnotherProcess_StartsWithChangeOfUnknownFlags()
+    {
+        // Same version, but counted by a broker that has restarted since (or another replica).
+        var plugins = new FakePluginManager
+        {
+            SupportsLiveUpdates = true,
+            ConfigurationVersion = 3,
+        };
+        var (context, body) = ContextWithBody(lastEventId: "0123abcd.3");
+
+        var text = await ConnectAndReadOpening(plugins, context, body);
+
+        Assert.Contains("event: flags-changed\ndata: {\"flags\":[]}\n\n", text);
+    }
+
+    [Fact]
+    public async Task WriteAsync_ReconnectWithoutChange_StartsWithoutChange()
+    {
+        var plugins = new FakePluginManager
+        {
+            SupportsLiveUpdates = true,
+            ConfigurationVersion = 3,
+        };
+        var (context, body) = ContextWithBody(lastEventId: FlagChangeStream.EventId(3));
+
+        var text = await ConnectAndReadOpening(plugins, context, body);
+
+        Assert.DoesNotContain("event: flags-changed", text);
     }
 
     [Fact]
@@ -79,12 +148,12 @@ public class FeatureFlagEventsTests
         );
         await plugins.Subscribed.WaitAsync(TestTimeout);
         plugins.RaiseFlagsChanged(Constants.TradingSignals);
-        await body.WaitForAsync("\n\n", after: "event: ").WaitAsync(TestTimeout);
+        await body.WaitForAsync("\n\n", after: "event: flags-changed").WaitAsync(TestTimeout);
         await client.CancelAsync();
         await stream.WaitAsync(TestTimeout);
 
         Assert.Contains(
-            "event: flags-changed\ndata: {\"flags\":[\"trading_signals\"]}\n\n",
+            $"id: {FlagChangeStream.EventId(1)}\nevent: flags-changed\ndata: {{\"flags\":[\"trading_signals\"]}}\n\n",
             body.Text
         );
     }
@@ -107,7 +176,7 @@ public class FeatureFlagEventsTests
         await client.CancelAsync();
         await stream.WaitAsync(TestTimeout);
 
-        Assert.DoesNotContain("event: ", body.Text);
+        Assert.DoesNotContain("event: flags-changed", body.Text);
     }
 
     [Fact]
@@ -215,12 +284,42 @@ public class FeatureFlagEventsTests
         await app.Build()(context);
     }
 
-    private static (DefaultHttpContext, ObservableStream) ContextWithBody()
+    private static (DefaultHttpContext, ObservableStream) ContextWithBody(
+        string? lastEventId = null
+    )
     {
         var body = new ObservableStream();
         var context = new DefaultHttpContext();
         context.Response.Body = body;
+        if (lastEventId is not null)
+        {
+            context.Request.Headers["Last-Event-ID"] = lastEventId;
+        }
         return (context, body);
+    }
+
+    /// <summary>
+    /// Opens a stream, waits for its connected event (written together with anything else
+    /// the connection starts with), then disconnects and returns what was written.
+    /// </summary>
+    private static async Task<string> ConnectAndReadOpening(
+        FakePluginManager plugins,
+        DefaultHttpContext context,
+        ObservableStream body
+    )
+    {
+        using var client = new CancellationTokenSource();
+        var stream = FlagChangeStream.WriteAsync(
+            context.Response,
+            plugins,
+            Long,
+            Long,
+            client.Token
+        );
+        await body.WaitForAsync("\n\n", after: "event: flags-connected").WaitAsync(TestTimeout);
+        await client.CancelAsync();
+        await stream.WaitAsync(TestTimeout);
+        return body.Text;
     }
 
     /// <summary>A response body that lets a test wait until some text has been written.</summary>

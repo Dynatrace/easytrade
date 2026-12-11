@@ -3,7 +3,13 @@ import { services } from "../http"
 /** Server-sent event the broker sends when Feature Management flags change. */
 export const FLAGS_CHANGED_EVENT = "flags-changed"
 
-/** The broker's stream of flag changes (answers 204 without Feature Management). */
+/**
+ * The broker's only event without Feature Management: flags can't change at runtime, so
+ * there is nothing to listen for.
+ */
+export const FLAGS_UNSUPPORTED_EVENT = "flags-unsupported"
+
+/** The broker's stream of flag changes. */
 export function flagEventsUrl(): string {
     return `${services.broker()}/feature-flags/events`
 }
