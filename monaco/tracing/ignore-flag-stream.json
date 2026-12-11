@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "ignore": true,
+  "path": "/v1/feature-flags/events",
+  "pathComparisonType": "EQUALS",
+  "httpMethodAny": true,
+  "queryParameters": []
+}

@@ -199,11 +199,14 @@ change, and the broker was already serving the new variant by then.
 Every connection is a long request in Dynatrace. In our tests the stream's requests were
 counted in `broker-service`'s service metrics and pushed the service's p90 response time
 from about 70 ms to about 1.3 s, while the p50 stayed at about 12 ms. To keep them out,
-stop OneAgent from tracing them in **Settings > Collect and capture > Distributed tracing >
-Trace sampling for HTTP requests**: add a rule for the path `/v1/feature-flags/events`
+stop OneAgent from tracing them. The `tracing` Monaco project creates the rule
+(`monaco deploy manifest.yaml -e dev -p tracing`, see [monaco/README.md](../../monaco/README.md)).
+To create it by hand instead, go to **Settings > Collect and capture > Distributed tracing >
+Trace sampling for HTTP requests** and add a rule for the path `/v1/feature-flags/events`
 (equals, any HTTP method) with **Disable tracing for matching HTTP requests** turned on,
-scoped to the `broker-service` process group. In our tests, about 5 minutes after the rule
-was created the stream's spans and its entry in `dt.service.request.count` were gone and the
+scoped to the `broker-service` process group. The Monaco rule applies to the whole
+environment, because a process group ID differs per tenant; no other service serves that
+path. In our tests, about 5 minutes after the rule was created the stream's spans and its entry in `dt.service.request.count` were gone and the
 service's p90 was back to about 50–70 ms, while the other `broker-service` requests were
 still traced. The stream itself keeps working; only its tracing is off. Endpoint detection
 rules ("Suppress request") did not work for it: OneAgent names these endpoints itself.
