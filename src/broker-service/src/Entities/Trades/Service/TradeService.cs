@@ -107,7 +107,9 @@ public class TradeService(
     /// Rejects a quick buy worth more than the quick_buy_order_limit flag allows. Runs before
     /// anything is written, so a rejected order leaves no trade, balance or holding behind.
     /// A missing flag, or Feature Management not being configured, means no limit. A negative
-    /// limit counts as 0, and a value that isn't a number (NaN) as no limit.
+    /// limit counts as 0, and a value that isn't a number (NaN) as no limit. Both are compared
+    /// in cents, as the rejection message shows them, so an order is never rejected with
+    /// "100.00 exceeds the order limit of 100.00".
     /// </summary>
     private async Task EnforceOrderLimit(Guid accountId, decimal orderValue)
     {
@@ -116,18 +118,26 @@ public class TradeService(
             double.PositiveInfinity,
             accountId.ToString()
         );
+        // Also handles infinite and huge limits, which don't fit in a decimal.
         if (double.IsNaN(limit) || (double)orderValue <= limit)
             return;
-        limit = Math.Max(limit, 0);
+        // Below the order value here, so it fits in a decimal.
+        var limitInCents = ToCents((decimal)Math.Max(limit, 0));
+        if (ToCents(orderValue) <= limitInCents)
+            return;
 
         _logger.LogWarning(
             "Quick buy rejected: order value [{orderValue}] exceeds the order limit [{orderLimit}] for account ID [{accountId}]",
             orderValue,
-            limit,
+            limitInCents,
             accountId
         );
-        throw new OrderLimitExceededException(orderValue, (decimal)limit);
+        throw new OrderLimitExceededException(orderValue, limitInCents);
     }
+
+    // Rounds like the "0.00" format of the rejection message.
+    private static decimal ToCents(decimal value) =>
+        Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     private async Task<Trade> ExecuteQuickSell(
         Guid accountId,

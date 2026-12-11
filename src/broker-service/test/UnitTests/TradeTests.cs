@@ -421,6 +421,32 @@ public class TradeTests
         Assert.Equal(5, trade.Quantity);
     }
 
+    [Fact]
+    public async Task QuickBuy_OrderValueOverLimitByLessThanHalfACent_BuysAsset()
+    {
+        // 50.00 against a limit that shows as 50.00.
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(49.996));
+
+        var trade = await service.BuyAssets(userId, instrumentId, 5);
+
+        Assert.Equal(5, trade.Quantity);
+    }
+
+    [Fact]
+    public async Task QuickBuy_LimitWithFractionsOfACent_ReportsLimitInCents()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(40.004));
+
+        var exception = await Assert.ThrowsAsync<OrderLimitExceededException>(
+            () => service.BuyAssets(userId, instrumentId, 5)
+        );
+
+        Assert.Equal(
+            ("Order value 50.00 exceeds the order limit of 40.00", 40.00M),
+            (exception.Message, exception.OrderLimit)
+        );
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData(double.PositiveInfinity)]
