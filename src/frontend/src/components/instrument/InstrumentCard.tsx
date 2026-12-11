@@ -15,13 +15,22 @@ type Props = {
     signal?: TradingSignal
 }
 
-export default function InstrumentCard({ id, code, name, price, amount, signal }: Props) {
+export default function InstrumentCard({
+    id,
+    code,
+    name,
+    price,
+    amount,
+    signal,
+}: Props) {
     const { formatCurrency, formatPercent } = useFormatter()
 
     const { pctChange, trendClass } = priceTrend(price)
 
     return (
-        <div className={`instrument-card${amount > 0 ? " owned-instrument" : ""}`}>
+        <div
+            className={`instrument-card${amount > 0 ? " owned-instrument" : ""}`}
+        >
             <Link to={`/instruments/${id}`}>
                 {signal && <SignalBadge signal={signal} />}
 
