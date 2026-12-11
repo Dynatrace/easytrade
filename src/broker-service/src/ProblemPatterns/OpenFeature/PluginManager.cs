@@ -5,8 +5,17 @@ using OpenFeature.Model;
 
 namespace EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 
-public class PluginManager(FeatureProvider? provider, ILogger<PluginManager> logger)
-    : IPluginManager
+/// <param name="provider">The flag provider; null when Feature Management is misconfigured.</param>
+/// <param name="logger">Logger for provider state and flag changes.</param>
+/// <param name="featureManagement">
+/// Whether <paramref name="provider"/> is Dynatrace Feature Management. Detected from the
+/// provider's type when null; tests pass true to let an in-memory provider stand in for it.
+/// </param>
+public class PluginManager(
+    FeatureProvider? provider,
+    ILogger<PluginManager> logger,
+    bool? featureManagement = null
+) : IPluginManager
 {
     // Upper bound on how long startup waits for the first flag configuration.
     // Until the provider is ready, every flag keeps its code default.
@@ -15,44 +24,47 @@ public class PluginManager(FeatureProvider? provider, ILogger<PluginManager> log
     private readonly Api _openFeature = Api.Instance;
     private bool _initialized = false;
 
+    private readonly bool _featureManagement = featureManagement ?? provider is DynatraceProvider;
+
     // Only Feature Management changes flags at runtime. The in-memory provider could, but
     // it's filled once from ENABLE_* at startup and never updated.
-    public bool SupportsLiveUpdates => provider is DynatraceProvider;
+    public bool SupportsLiveUpdates => _featureManagement;
 
     public event Action<IReadOnlyList<string>>? FlagsChanged;
 
     public Task<bool> GetPluginState(string pluginName, bool defaultValue) =>
         _openFeature.GetClient().GetBooleanValueAsync(pluginName, defaultValue);
 
+    // String and number flags are use cases, which only Feature Management defines: the
+    // ENABLE_* provider holds the seven problem-pattern booleans and nothing else. Without
+    // Feature Management they return their default without asking OpenFeature, which would
+    // otherwise report a missing flag on every request.
     public Task<string> GetStringValue(
         string flagKey,
         string defaultValue,
         string? targetingKey = null
     ) =>
-        _openFeature
-            .GetClient()
-            .GetStringValueAsync(
-                flagKey,
-                defaultValue,
-                targetingKey is null
-                    ? null
-                    : EvaluationContext.Builder().SetTargetingKey(targetingKey).Build()
-            );
+        _featureManagement
+            ? _openFeature
+                .GetClient()
+                .GetStringValueAsync(flagKey, defaultValue, TargetingContext(targetingKey))
+            : Task.FromResult(defaultValue);
 
     public Task<double> GetNumberValue(
         string flagKey,
         double defaultValue,
         string? targetingKey = null
     ) =>
-        _openFeature
-            .GetClient()
-            .GetDoubleValueAsync(
-                flagKey,
-                defaultValue,
-                targetingKey is null
-                    ? null
-                    : EvaluationContext.Builder().SetTargetingKey(targetingKey).Build()
-            );
+        _featureManagement
+            ? _openFeature
+                .GetClient()
+                .GetDoubleValueAsync(flagKey, defaultValue, TargetingContext(targetingKey))
+            : Task.FromResult(defaultValue);
+
+    private static EvaluationContext? TargetingContext(string? targetingKey) =>
+        targetingKey is null
+            ? null
+            : EvaluationContext.Builder().SetTargetingKey(targetingKey).Build();
 
     public async Task InitializeAsync()
     {

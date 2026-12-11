@@ -45,7 +45,9 @@ public class OpenFeatureTests : IAsyncLifetime
     [Fact]
     public async Task GetPluginState_FlagMissing_ReturnsDefault()
     {
-        var pluginManager = await BuildPluginManager(new InMemoryProvider(new Dictionary<string, Flag>()));
+        var pluginManager = await BuildPluginManager(
+            new InMemoryProvider(new Dictionary<string, Flag>())
+        );
 
         var value = await pluginManager.GetPluginState(Constants.DbNotResponding, true);
 
@@ -65,7 +67,10 @@ public class OpenFeatureTests : IAsyncLifetime
     [Fact]
     public async Task GetStringValue_FlagSet_ReturnsVariantValue()
     {
-        var pluginManager = await BuildPluginManager(WithStringFlag(Constants.TradingSignals, _ => "v2"));
+        var pluginManager = await BuildPluginManager(
+            WithStringFlag(Constants.TradingSignals, _ => "v2"),
+            featureManagement: true
+        );
 
         var value = await pluginManager.GetStringValue(Constants.TradingSignals, "off");
 
@@ -75,7 +80,10 @@ public class OpenFeatureTests : IAsyncLifetime
     [Fact]
     public async Task GetStringValue_FlagMissing_ReturnsDefault()
     {
-        var pluginManager = await BuildPluginManager(new InMemoryProvider(new Dictionary<string, Flag>()));
+        var pluginManager = await BuildPluginManager(
+            new InMemoryProvider(new Dictionary<string, Flag>()),
+            featureManagement: true
+        );
 
         var value = await pluginManager.GetStringValue(Constants.TradingSignals, "off");
 
@@ -89,7 +97,8 @@ public class OpenFeatureTests : IAsyncLifetime
             WithStringFlag(
                 Constants.TradingSignals,
                 context => context.TargetingKey == "account-a" ? "v1" : "v2"
-            )
+            ),
+            featureManagement: true
         );
 
         var forA = await pluginManager.GetStringValue(Constants.TradingSignals, "off", "account-a");
@@ -101,9 +110,15 @@ public class OpenFeatureTests : IAsyncLifetime
     [Fact]
     public async Task GetNumberValue_FlagSet_ReturnsValue()
     {
-        var pluginManager = await BuildPluginManager(WithNumberFlag(Constants.QuickBuyOrderLimit, _ => "low"));
+        var pluginManager = await BuildPluginManager(
+            WithNumberFlag(Constants.QuickBuyOrderLimit, _ => "low"),
+            featureManagement: true
+        );
 
-        var value = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, double.PositiveInfinity);
+        var value = await pluginManager.GetNumberValue(
+            Constants.QuickBuyOrderLimit,
+            double.PositiveInfinity
+        );
 
         Assert.Equal(100, value);
     }
@@ -111,9 +126,15 @@ public class OpenFeatureTests : IAsyncLifetime
     [Fact]
     public async Task GetNumberValue_FlagMissing_ReturnsDefault()
     {
-        var pluginManager = await BuildPluginManager(new InMemoryProvider(new Dictionary<string, Flag>()));
+        var pluginManager = await BuildPluginManager(
+            new InMemoryProvider(new Dictionary<string, Flag>()),
+            featureManagement: true
+        );
 
-        var value = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, double.PositiveInfinity);
+        var value = await pluginManager.GetNumberValue(
+            Constants.QuickBuyOrderLimit,
+            double.PositiveInfinity
+        );
 
         Assert.Equal(double.PositiveInfinity, value);
     }
@@ -125,13 +146,51 @@ public class OpenFeatureTests : IAsyncLifetime
             WithNumberFlag(
                 Constants.QuickBuyOrderLimit,
                 context => context.TargetingKey == "account-a" ? "low" : "high"
-            )
+            ),
+            featureManagement: true
         );
 
         var forA = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, 0, "account-a");
         var forB = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, 0, "account-b");
 
         Assert.Equal((100d, 100_000d), (forA, forB));
+    }
+
+    [Fact]
+    public async Task GetStringValue_NoFeatureManagement_ReturnsDefault()
+    {
+        // The ENABLE_* provider only holds the problem patterns; even a provider that has the
+        // flag isn't asked without Feature Management.
+        var pluginManager = await BuildPluginManager(
+            WithStringFlag(Constants.TradingSignals, _ => "v2")
+        );
+
+        var value = await pluginManager.GetStringValue(
+            Constants.TradingSignals,
+            "off",
+            "account-a"
+        );
+
+        Assert.Equal("off", value);
+    }
+
+    [Fact]
+    public async Task GetNumberValue_NoFeatureManagement_ReturnsDefault()
+    {
+        var pluginManager = await BuildPluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                Configuration(sdkKey: ""),
+                NullLoggerFactory.Instance
+            )
+        );
+
+        var value = await pluginManager.GetNumberValue(
+            Constants.QuickBuyOrderLimit,
+            double.PositiveInfinity,
+            "account-a"
+        );
+
+        Assert.Equal(double.PositiveInfinity, value);
     }
 
     // The expected flag keys and variables, written out by hand on purpose: a typo in
@@ -356,7 +415,12 @@ public class OpenFeatureTests : IAsyncLifetime
             new Dictionary<string, Flag>
             {
                 [key] = new Flag<string>(
-                    new Dictionary<string, string> { ["off"] = "off", ["v1"] = "v1", ["v2"] = "v2" },
+                    new Dictionary<string, string>
+                    {
+                        ["off"] = "off",
+                        ["v1"] = "v1",
+                        ["v2"] = "v2",
+                    },
                     "off",
                     variantFor
                 ),
@@ -383,7 +447,10 @@ public class OpenFeatureTests : IAsyncLifetime
         params (string Key, string Value)[] env
     )
     {
-        var values = new Dictionary<string, string?> { [Constants.FeatureManagementSdkKey] = sdkKey };
+        var values = new Dictionary<string, string?>
+        {
+            [Constants.FeatureManagementSdkKey] = sdkKey,
+        };
         foreach (var (key, value) in env)
         {
             values[key] = value;
@@ -391,9 +458,17 @@ public class OpenFeatureTests : IAsyncLifetime
         return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
     }
 
-    private static async Task<IPluginManager> BuildPluginManager(FeatureProvider? provider)
+    // featureManagement: true lets an in-memory provider stand in for Feature Management.
+    private static async Task<IPluginManager> BuildPluginManager(
+        FeatureProvider? provider,
+        bool? featureManagement = null
+    )
     {
-        var manager = new PluginManager(provider, NullLogger<PluginManager>.Instance);
+        var manager = new PluginManager(
+            provider,
+            NullLogger<PluginManager>.Instance,
+            featureManagement
+        );
         await manager.InitializeAsync();
         return manager;
     }

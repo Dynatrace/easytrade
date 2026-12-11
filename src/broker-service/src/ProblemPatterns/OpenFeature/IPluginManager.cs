@@ -7,13 +7,15 @@ public interface IPluginManager
 
     /// <summary>
     /// Evaluates a string flag. The targeting key (e.g. an account ID) lets Feature
-    /// Management serve different variants to different callers.
+    /// Management serve different variants to different callers. Without Feature
+    /// Management it returns <paramref name="defaultValue"/> without evaluating.
     /// </summary>
     Task<string> GetStringValue(string flagKey, string defaultValue, string? targetingKey = null);
 
     /// <summary>
     /// Evaluates a number flag. The targeting key (e.g. an account ID) lets Feature
-    /// Management serve different values to different callers.
+    /// Management serve different values to different callers. Without Feature
+    /// Management it returns <paramref name="defaultValue"/> without evaluating.
     /// </summary>
     Task<double> GetNumberValue(string flagKey, double defaultValue, string? targetingKey = null);
 
