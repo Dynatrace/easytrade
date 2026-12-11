@@ -15,7 +15,8 @@ namespace EasyTrade.BrokerService.Entities.Signals.Service;
 /// <item><c>v2</c>: fixed release. One batched price request and
 /// <see cref="TradingSignal.CalculateV2"/>.</item>
 /// </list>
-/// Both releases return the same signals.
+/// Both releases compute the same signals from the same prices. v2's prices come from a
+/// shared cache and can be up to a minute older, so the newest minute can differ.
 /// </summary>
 public class TradingSignalService(
     IPluginManager pluginManager,

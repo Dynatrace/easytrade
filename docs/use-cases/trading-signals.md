@@ -67,7 +67,7 @@ new number into it. The answer is the same, but the column keeps getting longer,
 | Work per average, 12 hour window | About 260,000 updates | 720 updates |
 | Price fetching | One request per instrument, one after another (15 in total) | One request for all instruments, reused for a minute |
 | Time per request | About 1.5 seconds | A few milliseconds |
-| Result | Same signals and hit rates | Same signals and hit rates |
+| Result | Signals and hit rates from the latest prices | The same signals and hit rates, from prices up to a minute old |
 
 **For developers:** the signal compares a fast and a slow exponential moving average
 (EMA). An EMA depends on every earlier price, and `v1` recomputes it from the first price
@@ -75,7 +75,9 @@ for each minute, so its work grows with the square of the number of prices. With
 test prices the waste is invisible; with a full window it costs seconds of CPU. `v2`
 carries both averages forward in a single pass. `v1` also fetches each instrument's
 prices one at a time, where `v2` makes one request for all instruments and reuses price
-data the portfolio chart already loads.
+data the portfolio chart already loads. That reuse means `v2`'s prices can be up to a
+minute older than `v1`'s, so just after a new price arrives the two can briefly show a
+different badge or hit rate. The calculation itself gives the same result.
 
 In Dynatrace, a slow `v1` request shows its time spent in `broker-service`, in the
 `TradingSignal.EmaFromFirstPrice` method, after a run of calls to `pricing-service`.
