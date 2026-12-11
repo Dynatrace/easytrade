@@ -1,63 +1,34 @@
-import { getJson, put, services } from "../http"
-import { Config, FeatureFlag, HandlerResponse } from "./types"
-export * from "./types"
+import { services } from "../http"
 
-type FlagDto = {
-    id: string
-    enabled: boolean
-    name: string
-    description: string
-    isModifiable: boolean
-    tag: string
-    enabledAt?: string
+/** Server-sent event the broker sends when Feature Management flags change. */
+export const FLAGS_CHANGED_EVENT = "flags-changed"
+
+/**
+ * The broker's only event without Feature Management: flags can't change at runtime, so
+ * there is nothing to listen for.
+ */
+export const FLAGS_UNSUPPORTED_EVENT = "flags-unsupported"
+
+/** The broker's stream of flag changes. */
+export function flagEventsUrl(): string {
+    return `${services.broker()}/feature-flags/events`
 }
 
-type FlagsDto = {
-    results: FlagDto[]
-}
-
-export const ConfigFlagIds = {
-    FEATURE_FLAG_MANAGEMENT: "frontend_feature_flag_management",
-}
-
-export const ConfigDefaults: Config = { featureFlagManagement: true }
-
-export async function getFeatureFlags(): Promise<FeatureFlag[]> {
-    const { results } = await getJson<FlagsDto>(
-        `${services.featureFlag()}/flags?tag=problem_pattern`
-    )
-    return results.map(({ id, enabled, name, description, isModifiable, enabledAt }) => ({
-        id,
-        enabled,
-        name,
-        description,
-        isModifiable,
-        enabledAt,
-    }))
-}
-
-export async function getConfig(): Promise<Config> {
-    const { results } = await getJson<FlagsDto>(
-        `${services.featureFlag()}/flags?tag=config`
-    )
-    const flag = results.find(
-        ({ id }) => id === ConfigFlagIds.FEATURE_FLAG_MANAGEMENT
-    )
-    return {
-        featureFlagManagement:
-            flag?.enabled ?? ConfigDefaults.featureFlagManagement,
+/**
+ * The changed flag keys from a flags-changed event. An empty list means the broker
+ * doesn't know which flags changed, so any of them may have.
+ */
+export function parseChangedFlags(data: string): string[] {
+    const parsed: unknown = JSON.parse(data)
+    if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        "flags" in parsed &&
+        Array.isArray(parsed.flags)
+    ) {
+        return parsed.flags.filter(
+            (flag): flag is string => typeof flag === "string"
+        )
     }
-}
-
-export async function handleFlagToggle(
-    flagId: string,
-    enabled: boolean
-): Promise<HandlerResponse> {
-    try {
-        await put(`${services.featureFlag()}/flags/${flagId}`, { enabled })
-        return {}
-    } catch (error) {
-        console.error("[handleFlagToggle] failed", error)
-        return { error: "There was an error when setting flag state" }
-    }
+    throw new Error(`Unexpected ${FLAGS_CHANGED_EVENT} data: ${data}`)
 }

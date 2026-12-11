@@ -2,7 +2,6 @@ using EasyTrade.BrokerService.Connectors;
 using EasyTrade.BrokerService.Helpers;
 using EasyTrade.BrokerService.Helpers.Health;
 using EasyTrade.BrokerService.Helpers.Logging;
-using EasyTrade.BrokerService.Middleware.CreditCardValidation;
 using EasyTrade.BrokerService.ProblemPatterns.HighCpuUsage;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -46,8 +45,7 @@ app.UseHttpsRedirection();
 
 app.UseAuthorization();
 
-app.UseMiddleware<HighCpuUsageMiddleware>();
-app.UseMiddleware<CreditCardValidationMiddleware>();
+app.UseProblemPatterns();
 
 app.MapControllers();
 app.MapBrokerServiceHealthChecks();

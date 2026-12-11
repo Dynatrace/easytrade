@@ -14,6 +14,13 @@ GET {{baseUrl}}/v1/instrument
 ### List instruments for account
 GET {{baseUrl}}/v1/instrument?accountId={{accountId}}
 
+### Trading signals for account (empty while the trading_signals flag is off)
+GET {{baseUrl}}/v1/instrument/signals?accountId={{accountId}}
+
+### Feature Management flag changes (server-sent events; a single flags-unsupported event without Feature Management)
+GET {{baseUrl}}/v1/feature-flags/events
+Accept: text/event-stream
+
 ### Get account balance
 GET {{baseUrl}}/v1/balance/{{accountId}}
 
@@ -47,7 +54,7 @@ Content-Type: application/json
 ### Get trades for account
 GET {{baseUrl}}/v1/trade/{{accountId}}
 
-### Buy instrument
+### Buy instrument (400 with orderValue and orderLimit when it exceeds the quick_buy_order_limit flag)
 POST {{baseUrl}}/v1/trade/buy
 Content-Type: application/json
 

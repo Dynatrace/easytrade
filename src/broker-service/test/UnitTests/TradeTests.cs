@@ -6,6 +6,7 @@ using EasyTrade.BrokerService.Entities.Trades;
 using EasyTrade.BrokerService.Entities.Trades.Service;
 using EasyTrade.BrokerService.ExceptionHandling.Exceptions;
 using EasyTrade.BrokerService.Helpers;
+using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 using EasyTrade.BrokerService.Test.Fakes;
 using Microsoft.Extensions.Logging;
 
@@ -352,6 +353,161 @@ public class TradeTests
         Assert.Equal(2, openTrades.Count());
     }
 
+    // Account with a 1000 balance buying at an open price of 10, with a 2.5 fee per trade.
+    private (Guid UserId, Guid InstrumentId, TradeService Service) BuildOrderLimitScenario(
+        IPluginManager pluginManager,
+        decimal ownedQuantity = 0
+    )
+    {
+        var userId = Guid.NewGuid();
+        var instrumentId = Guid.NewGuid();
+        var productId = Guid.NewGuid();
+        var time = DateTimeOffset.Now;
+        var service = BuildFakeTradeService(
+            [new Balance(Constants.OwnerId, 0), new Balance(userId, 1000)],
+            [],
+            [new Instrument(instrumentId, productId, "code", "name", "desc")],
+            ownedQuantity > 0 ? [new OwnedInstrument(userId, instrumentId, ownedQuantity, time)] : [],
+            [new Product(productId, "prod", 2.5M, "curr")],
+            [new Price(instrumentId, time, 10, 10, 10, 10)],
+            [],
+            pluginManager
+        );
+        return (userId, instrumentId, service);
+    }
+
+    private static FakePluginManager WithOrderLimit(double? limit) =>
+        new() { NumberValue = (_, _) => limit };
+
+    [Fact]
+    public async Task QuickBuy_OrderValueOverLimit_ThrowsOrderLimitExceeded()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(40));
+
+        var exception = await Assert.ThrowsAsync<OrderLimitExceededException>(
+            () => service.BuyAssets(userId, instrumentId, 5)
+        );
+
+        Assert.Equal((50M, 40M), (exception.OrderValue, exception.OrderLimit));
+    }
+
+    [Fact]
+    public async Task QuickBuy_OrderValueOverLimit_WritesNothing()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(40));
+
+        await Assert.ThrowsAsync<OrderLimitExceededException>(
+            () => service.BuyAssets(userId, instrumentId, 5)
+        );
+
+        Assert.Equal(
+            (0, 0, 0, 1000M),
+            (
+                _tradeRepository!.GetAllTrades().Count,
+                _balanceRepository!.GetBalanceHistories().Count,
+                _instrumentRepository!.GetOwnedInstrumentsOfAccount(userId).Count(),
+                (await _balanceRepository.GetBalanceOfAccountAsync(userId))!.Value
+            )
+        );
+    }
+
+    [Fact]
+    public async Task QuickBuy_OrderValueEqualToLimit_BuysAsset()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(50));
+
+        var trade = await service.BuyAssets(userId, instrumentId, 5);
+
+        Assert.Equal(5, trade.Quantity);
+    }
+
+    [Fact]
+    public async Task QuickBuy_OrderValueOverLimitByLessThanHalfACent_BuysAsset()
+    {
+        // 50.00 against a limit that shows as 50.00.
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(49.996));
+
+        var trade = await service.BuyAssets(userId, instrumentId, 5);
+
+        Assert.Equal(5, trade.Quantity);
+    }
+
+    [Fact]
+    public async Task QuickBuy_LimitWithFractionsOfACent_ReportsLimitInCents()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(40.004));
+
+        var exception = await Assert.ThrowsAsync<OrderLimitExceededException>(
+            () => service.BuyAssets(userId, instrumentId, 5)
+        );
+
+        Assert.Equal(
+            ("Order value 50.00 exceeds the order limit of 40.00", 40.00M),
+            (exception.Message, exception.OrderLimit)
+        );
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(double.NaN)]
+    public async Task QuickBuy_NoUsableLimit_BuysAsset(double? limit)
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(limit));
+
+        var trade = await service.BuyAssets(userId, instrumentId, 5);
+
+        Assert.Equal(5, trade.Quantity);
+    }
+
+    [Fact]
+    public async Task QuickBuy_NegativeLimit_RejectsWithLimitOfZero()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(-5));
+
+        var exception = await Assert.ThrowsAsync<OrderLimitExceededException>(
+            () => service.BuyAssets(userId, instrumentId, 5)
+        );
+
+        Assert.Equal(0M, exception.OrderLimit);
+    }
+
+    [Fact]
+    public async Task QuickBuy_OverLimitAndNotEnoughMoney_ThrowsOrderLimitExceeded()
+    {
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(WithOrderLimit(40));
+
+        // 5000 is far more than the 1000 balance, but the limit is checked first.
+        await Assert.ThrowsAsync<OrderLimitExceededException>(
+            () => service.BuyAssets(userId, instrumentId, 500)
+        );
+    }
+
+    [Fact]
+    public async Task QuickBuy_Always_EvaluatesLimitFlagWithAccountIdAsTargetingKey()
+    {
+        var pluginManager = WithOrderLimit(null);
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(pluginManager);
+
+        await service.BuyAssets(userId, instrumentId, 5);
+
+        Assert.Equal(
+            [(Constants.QuickBuyOrderLimit, userId.ToString())],
+            pluginManager.EvaluatedNumberFlags
+        );
+    }
+
+    [Fact]
+    public async Task QuickSell_OrderValueOverLimit_SellsAsset()
+    {
+        var pluginManager = WithOrderLimit(1);
+        var (userId, instrumentId, service) = BuildOrderLimitScenario(pluginManager, ownedQuantity: 10);
+
+        var trade = await service.SellAssets(userId, instrumentId, 5);
+
+        Assert.Equal((5M, 0), (trade.Quantity, pluginManager.EvaluatedNumberFlags.Count));
+    }
+
     private TradeService BuildFakeTradeService(
         Balance[] balances,
         BalanceHistory[] balanceHistories,
@@ -359,7 +515,8 @@ public class TradeTests
         OwnedInstrument[] ownedInstruments,
         Product[] products,
         Price[] prices,
-        Trade[] trades
+        Trade[] trades,
+        IPluginManager? pluginManager = null
     )
     {
         _balanceRepository = new FakeBalanceRepository(
@@ -380,6 +537,7 @@ public class TradeTests
             _priceServiceConnector,
             _productRepository,
             _tradeRepository,
+            pluginManager ?? new FakePluginManager(),
             logger
         );
     }

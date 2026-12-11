@@ -5,16 +5,15 @@ using EasyTrade.BrokerService.Entities.Instruments.Service;
 using EasyTrade.BrokerService.Entities.Portfolio.Service;
 using EasyTrade.BrokerService.Entities.Prices.ServiceConnector;
 using EasyTrade.BrokerService.Entities.Products.Repository;
+using EasyTrade.BrokerService.Entities.Signals;
+using EasyTrade.BrokerService.Entities.Signals.Service;
 using EasyTrade.BrokerService.Entities.Trades.Notification;
 using EasyTrade.BrokerService.Entities.Trades.Repository;
 using EasyTrade.BrokerService.Entities.Trades.Scheduler;
 using EasyTrade.BrokerService.Entities.Trades.Service;
 using EasyTrade.BrokerService.Middleware.CreditCardValidation;
 using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
-using EasyTrade.BrokerService.ProblemPatterns.OpenFeature.Providers;
-using EasyTrade.BrokerService.ProblemPatterns.OpenFeature.Providers.FeatureFlagService;
 using HostInitActions;
-using OpenFeature;
 
 namespace EasyTrade.BrokerService.Helpers;
 
@@ -45,7 +44,14 @@ public static class BrokerServiceDependencyExtension
     private static IServiceCollection AddInstrumentDependency(this IServiceCollection services) =>
         services
             .AddTransient<IInstrumentRepository, InstrumentRepository>()
-            .AddTransient<IInstrumentService, InstrumentService>();
+            .AddTransient<IInstrumentService, InstrumentService>()
+            .AddTransient<ITradingSignalService, TradingSignalService>()
+            .AddSingleton(sp =>
+                TradingSignalSettings.FromConfiguration(
+                    sp.GetRequiredService<IConfiguration>(),
+                    sp.GetRequiredService<ILogger<TradingSignalSettings>>()
+                )
+            );
 
     private static IServiceCollection AddPriceDependency(this IServiceCollection services) =>
         services.AddTransient<IPriceServiceConnector, PriceServiceConnector>();
@@ -67,10 +73,13 @@ public static class BrokerServiceDependencyExtension
 
     private static IServiceCollection AddProblemPatternsDependency(this IServiceCollection services)
     {
-        services
-            .AddSingleton<IPluginManager, PluginManager>()
-            .AddSingleton<FeatureProvider, PluginProvider>()
-            .AddSingleton<IFeatureFlagServiceConnector, FeatureFlagServiceConnector>();
+        services.AddSingleton<IPluginManager>(sp => new PluginManager(
+            FeatureManagementProvider.FromConfiguration(
+                sp.GetRequiredService<IConfiguration>(),
+                sp.GetRequiredService<ILoggerFactory>()
+            ),
+            sp.GetRequiredService<ILogger<PluginManager>>()
+        ));
         services
             .AddAsyncServiceInitialization()
             .AddInitAction<IPluginManager>(async (service) => await service.InitializeAsync());

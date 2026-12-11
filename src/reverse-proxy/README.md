@@ -22,7 +22,6 @@ container start (`envsubst` renders `nginx.conf` from a template).
 | `/offer-service` | `OFFER_SERVICE_URL` | `http://offer-service:8080` |
 | `/credit-card-order-service` | `CREDIT_CARD_ORDER_SERVICE_URL` | `http://credit-card-order-service:8080` |
 | `/background-service` | `BACKGROUND_SERVICE_URL` | `http://background-service:8080` |
-| `/feature-flag-service` | `FEATURE_FLAG_SERVICE_URL` | `http://feature-flag-service:8080` |
 | `/` | `FRONTEND_URL` | `http://frontend:3000/` |
 
 `FRONTEND_REVERSE_PROXY_PORT` sets the port nginx listens on. It defaults to `80`, which is

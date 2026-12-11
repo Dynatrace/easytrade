@@ -27,8 +27,18 @@ var Registry = []VarSpec{
 	// contentcreator
 	{Name: "DB_ADAPTER_ADDRESS", Required: true},
 
-	// problem-operator
-	{Name: "FEATURE_FLAG_SERVICE_ADDRESS", Required: true},
+	// feature flags: Dynatrace Feature Management when DT_FM_SDK_KEY is set,
+	// otherwise the static ENABLE_* values (see featureflag.EnvVariables)
+	{Name: "DT_FM_SDK_KEY"},
+	{Name: "DT_FM_CONFIG_ORIGIN"},
+	{Name: "DT_FM_METRICS_ORIGIN"},
+	{Name: "ENABLE_DB_NOT_RESPONDING"},
+	{Name: "ENABLE_ERGO_AGGREGATOR_SLOWDOWN"},
+	{Name: "ENABLE_FACTORY_CRISIS"},
+	{Name: "ENABLE_HIGH_CPU_USAGE"},
+	{Name: "ENABLE_CREDIT_CARD_MELTDOWN"},
+	{Name: "ENABLE_CREDIT_CARD_MEMORY_LEAK"},
+	{Name: "ENABLE_CREDIT_CARD_VALIDATION"},
 
 	// problem-operator, only consulted when operator.Enabled() is true
 	{Name: "SYNC_INTERVAL", Default: "5s"},

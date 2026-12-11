@@ -1,74 +1,58 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-import {
-    EvaluationContext,
-    JsonValue,
-    Logger,
-    OpenFeature,
-    Provider,
-    ResolutionDetails,
-} from "@openfeature/server-sdk"
+import { OpenFeature, Provider } from "@openfeature/server-sdk"
+import { DynatraceProvider } from "@dynatrace/openfeature-provider-node"
 import { logger } from "./logger"
-import { urls } from "./config"
+import {
+    createEnvProvider,
+    enabledVariables,
+    readEnvFlags,
+} from "./environmentFlags"
 
-// ---------------------------------------------------------------------------
-// Provider — resolves feature flags via the feature-flag service REST API
-// ---------------------------------------------------------------------------
+export const SDK_KEY_ENV = "DT_FM_SDK_KEY"
+const CONFIG_ORIGIN_ENV = "DT_FM_CONFIG_ORIGIN"
+const METRICS_ORIGIN_ENV = "DT_FM_METRICS_ORIGIN"
 
-interface FeatureFlag {
-    enabled: boolean
+function nonBlank(value: string | undefined): string | undefined {
+    const trimmed = value?.trim()
+    return trimmed ? trimmed : undefined
 }
 
-class EasyTradeProvider implements Provider {
-    metadata = {
-        name: "EasyTrade Provider",
-    }
+/**
+ * Chooses where flag values come from:
+ * - SDK key set: the Dynatrace Feature Management provider (ENABLE_* variables
+ *   are ignored), or undefined when the configuration is invalid (every flag
+ *   then keeps its code default).
+ * - No SDK key: static values from the ENABLE_* variables, read once at startup.
+ */
+export function createFeatureManagementProvider(
+    env: NodeJS.ProcessEnv
+): Provider | undefined {
+    const envFlags = readEnvFlags(env)
+    const enabled = enabledVariables(envFlags)
 
-    async resolveBooleanEvaluation(
-        flagKey: string,
-        defaultValue: boolean,
-        context: EvaluationContext
-    ): Promise<ResolutionDetails<boolean>> {
-        try {
-            const url = urls.getFeatureFlag(flagKey)
-            logger.info(`Sending request to [${url}]`)
-            const res = await fetch(url)
-            if (!res.ok) {
-                logger.warn(
-                    `Feature flag request failed with status [${res.status}]`
-                )
-                return { value: defaultValue, variant: flagKey }
-            }
-            const flag: FeatureFlag = await res.json()
-            return { value: flag?.enabled ?? defaultValue, variant: flagKey }
-        } catch (err) {
-            logger.warn(`Error when getting feature flag [${err}]`)
-            return { value: defaultValue, variant: flagKey }
-        }
+    const sdkKey = nonBlank(env[SDK_KEY_ENV])
+    if (sdkKey === undefined) {
+        logger.info(
+            `${SDK_KEY_ENV} not set; feature flags come from ENABLE_* environment variables (enabled: ${enabled || "none"})`
+        )
+        return createEnvProvider(envFlags)
     }
-
-    resolveStringEvaluation(
-        flagKey: string,
-        defaultValue: string,
-        context: EvaluationContext
-    ): Promise<ResolutionDetails<string>> {
-        throw new Error("Method not implemented.")
+    if (enabled) {
+        logger.warn(
+            `${SDK_KEY_ENV} is set, so Dynatrace Feature Management controls the flags and ${enabled} is ignored`
+        )
     }
-
-    resolveNumberEvaluation(
-        flagKey: string,
-        defaultValue: number,
-        context: EvaluationContext
-    ): Promise<ResolutionDetails<number>> {
-        throw new Error("Method not implemented.")
-    }
-
-    resolveObjectEvaluation<T extends JsonValue>(
-        flagKey: string,
-        defaultValue: T,
-        context: EvaluationContext,
-        logger: Logger
-    ): Promise<ResolutionDetails<T>> {
-        throw new Error("Method not implemented.")
+    try {
+        return new DynatraceProvider(sdkKey, {
+            configOrigin: nonBlank(env[CONFIG_ORIGIN_ENV]),
+            metricsOrigin: nonBlank(env[METRICS_ORIGIN_ENV]),
+        })
+    } catch (error) {
+        // A malformed key or origin must not stop the service from starting.
+        logger.error(
+            `Invalid Feature Management configuration (${SDK_KEY_ENV} or origin); feature flags use their code defaults (all problem patterns off)`,
+            error
+        )
+        return undefined
     }
 }
 
@@ -76,6 +60,14 @@ class EasyTradeProvider implements Provider {
 // Initialise once — import this module before anything uses the client
 // ---------------------------------------------------------------------------
 
-OpenFeature.setProvider(new EasyTradeProvider())
+// Undefined when the Feature Management configuration is invalid (already
+// logged): every flag then keeps its code default.
+const provider = createFeatureManagementProvider(process.env)
+if (provider !== undefined) {
+    // Non-blocking: startup doesn't wait for the first flag configuration.
+    // Until the provider is ready, every flag keeps its code default (the
+    // static ENABLE_* provider is ready immediately).
+    OpenFeature.setProvider(provider)
+}
 
 export const openFeatureClient = OpenFeature.getClient("offer-service")

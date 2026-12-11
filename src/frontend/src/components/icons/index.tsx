@@ -44,10 +44,6 @@ export const AddCardIcon = icon(
     "M20 4H4c-1.11 0-2 .89-2 2v12c0 1.11.89 2 2 2h9v-2H4V10h16v4h2V6c0-1.11-.89-2-2-2zm0 4H4V6h16v2zm-2 9v-3h-2v3h-3v2h3v3h2v-3h3v-2h-3z"
 )
 
-export const FlagIcon = icon(
-    "M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"
-)
-
 export const LogoutIcon = icon(
     "M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
 )

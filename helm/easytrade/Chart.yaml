@@ -37,11 +37,6 @@ dependencies:
     version: "0.1.0"
     condition: db-adapter.enabled
   - name: app
-    alias: feature-flag-service
-    repository: "file://./charts/app"
-    version: "0.1.0"
-    condition: feature-flag-service.enabled
-  - name: app
     alias: frontend
     repository: "file://./charts/app"
     version: "0.1.0"

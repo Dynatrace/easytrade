@@ -292,6 +292,7 @@ select {
 }
 
 .instrument-card a {
+    position: relative;
     display: flex;
     flex-direction: column;
     padding: var(--space-5);
@@ -331,6 +332,16 @@ select {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Trading signal (Buy/Hold/Sell) in the card's top-right corner */
+.signal {
+    position: absolute;
+    top: var(--space-5);
+    right: var(--space-5);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
 }
 
 /* Price + % on one row */
@@ -654,13 +665,6 @@ select {
     width: 100%;
 }
 
-/* ---- Feature flag list ---- */
-.flag-list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-}
-
 /* ---- Divider ---- */
 .divider {
     border: none;
@@ -736,98 +740,6 @@ dialog::backdrop {
     background-color: var(--shadow-overlay);
 }
 
-/* ---- Feature flag detail dialog ---- */
-.flag-dialog-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: var(--space-5);
-    gap: var(--space-3);
-}
-
-.flag-dialog-header h3 {
-    margin: 0;
-}
-
-/* ---- Feature flag list row ---- */
-.flag-list-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    width: 100%;
-    padding: var(--space-3) var(--space-4);
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    color: inherit;
-    font-family: inherit;
-    font-size: var(--text-sm);
-    text-align: left;
-}
-
-.flag-list-name {
-    font-weight: 500;
-    color: var(--text-primary);
-    flex: 1;
-}
-
-/* ---- Toggle switch ---- */
-.toggle-switch {
-    position: relative;
-    display: inline-block;
-    width: 44px;
-    height: 24px;
-    flex-shrink: 0;
-}
-
-.toggle-switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
-    position: absolute;
-}
-
-.toggle-track {
-    position: absolute;
-    inset: 0;
-    background-color: color-mix(in srgb, var(--danger) 25%, transparent);
-    border: 1px solid var(--danger);
-    border-radius: 24px;
-    cursor: pointer;
-}
-
-.toggle-track::before {
-    content: "";
-    position: absolute;
-    width: 16px;
-    height: 16px;
-    left: 3px;
-    top: 50%;
-    transform: translateY(-50%);
-    background-color: var(--danger);
-    border-radius: 50%;
-}
-
-.toggle-switch input:checked + .toggle-track {
-    background-color: color-mix(in srgb, var(--success) 25%, transparent);
-    border-color: var(--success);
-}
-
-.toggle-switch input:checked + .toggle-track::before {
-    left: calc(100% - 19px);
-    background-color: var(--success);
-}
-
-.toggle-switch input:disabled + .toggle-track {
-    opacity: 0.4;
-    cursor: not-allowed;
-}
-
-.toggle-switch.locked .toggle-track {
-    cursor: not-allowed;
-}
-
 /* ---- Field-level validation error ---- */
 .field-error {
     display: block;
@@ -841,55 +753,6 @@ dialog::backdrop {
     background-color: color-mix(in srgb, var(--accent) 20%, transparent);
     color: var(--accent);
     border-color: color-mix(in srgb, var(--accent) 40%, transparent);
-}
-
-/* ---- Feature flag item (expandable) ---- */
-.flag-item-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    cursor: pointer;
-    background: none;
-    border: none;
-    width: 100%;
-    text-align: left;
-    padding: 0;
-    color: inherit;
-}
-
-.flag-item-title {
-    font-weight: 500;
-    font-size: var(--text-sm);
-    color: var(--text-primary);
-}
-
-.flag-item-body {
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
-    border-top: 1px solid var(--border);
-}
-
-/* ---- Curl command box ---- */
-.curl-box {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: var(--space-3) var(--space-4);
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--space-3);
-    overflow: hidden;   /* no scrollbar — code wraps via word-break */
-}
-
-.curl-box code {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--text-secondary);
-    white-space: pre-wrap;
-    word-break: break-all;
-    overflow-wrap: anywhere;
 }
 
 /* ---- Toast notifications ---- */

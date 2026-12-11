@@ -14,7 +14,10 @@ A java service that lets the user order/remove a credit card for their account. 
 | -------------------------------- | -------------------------------------------------- |
 | `DB_ADAPTER_ADDRESS`             | Address of the db-adapter gRPC service (`host:port`) |
 | `THIRD_PARTY_SERVICE_ADDRESS`    | URL of the third-party manufacturer service        |
-| `FEATURE_FLAG_SERVICE_ADDRESS`   | URL of the feature-flag-service                    |
+| `DT_FM_SDK_KEY`                  | Dynatrace Feature Management SDK key. When unset, flags come from the `ENABLE_*` variables. See [Feature Management setup](../../docs/feature-management/index.md) |
+| `ENABLE_CREDIT_CARD_MELTDOWN`, `ENABLE_CREDIT_CARD_MEMORY_LEAK` | Only when `DT_FM_SDK_KEY` is unset: turn the problem pattern on at startup (default `false`). See [Without Feature Management](../../docs/feature-management/index.md#without-feature-management) |
+| `DT_FM_CONFIG_ORIGIN`            | Optional: where flag configuration is fetched from (default: Dynatrace CDN) |
+| `DT_FM_METRICS_ORIGIN`           | Optional: where flag evaluation metrics are sent (default: Dynatrace) |
 | `WORK_DELAY`                     | Initial delay (ms) before WorkScheduler starts     |
 | `WORK_RATE`                      | Base rate (ms) for WorkScheduler polling           |
 
