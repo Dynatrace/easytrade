@@ -1,5 +1,6 @@
 using System.Text;
 using EasyTrade.BrokerService.Entities.FeatureFlags;
+using EasyTrade.BrokerService.Entities.FeatureFlags.Controllers;
 using EasyTrade.BrokerService.Helpers;
 using EasyTrade.BrokerService.Middleware.CreditCardValidation;
 using EasyTrade.BrokerService.ProblemPatterns.HighCpuUsage;
@@ -7,8 +8,10 @@ using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 using EasyTrade.BrokerService.Test.Fakes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Moq;
 
 namespace EasyTrade.BrokerService.Test.UnitTests;
@@ -142,6 +145,26 @@ public class FeatureFlagEventsTests
         );
         await plugins.Subscribed.WaitAsync(TestTimeout);
         await client.CancelAsync();
+        await stream.WaitAsync(TestTimeout);
+
+        Assert.False(plugins.HasSubscribers);
+    }
+
+    [Fact]
+    public async Task Get_ServiceStopping_EndsTheStreamAndUnsubscribes()
+    {
+        var plugins = new FakePluginManager { SupportsLiveUpdates = true };
+        using var stopping = new CancellationTokenSource();
+        var lifetime = new Mock<IHostApplicationLifetime>();
+        lifetime.SetupGet(l => l.ApplicationStopping).Returns(stopping.Token);
+        var controller = new FeatureFlagEventsController(plugins)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+        var stream = controller.Get(lifetime.Object);
+        await plugins.Subscribed.WaitAsync(TestTimeout);
+        await stopping.CancelAsync();
         await stream.WaitAsync(TestTimeout);
 
         Assert.False(plugins.HasSubscribers);
