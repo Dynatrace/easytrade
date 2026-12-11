@@ -181,8 +181,10 @@ about 6 minutes after the rollback to `off`.
 `GET /broker-service/v1/feature-flags/events`. The Dynatrace provider tells the broker
 when the flag configuration changes; the broker sends a `flags-changed` event with the
 changed flag keys, and the Instruments page reloads its signals when the list includes
-`trading_signals` (or is empty). In our tests the event arrived about 5 seconds after the
-change, and the broker was already serving the new variant by then.
+`trading_signals`, showing the spinner while the new variant loads. When the list is empty
+(the provider didn't say which flags changed) it refreshes them in the background instead
+and keeps showing the current ones. In our tests the event arrived about 5 seconds after
+the change, and the broker was already serving the new variant by then.
 
 - The current provider lists every flag on each change, so changing any flag, a problem
   pattern for example, also reloads the signals once.

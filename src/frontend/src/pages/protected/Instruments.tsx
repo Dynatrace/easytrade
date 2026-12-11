@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo } from "react"
 import InstrumentsGrid from "../../components/instrument/InstrumentsGrid"
 import { PageSpinner } from "../../components/PageSpinner"
 import { useAuthUser } from "../../contexts/UserContext/context"
-import { useFlagChanges } from "../../hooks/useFlagChanges"
+import { FlagChange, useFlagChanges } from "../../hooks/useFlagChanges"
 import { useInstrumentsQuery } from "../../hooks/useInstruments"
 import {
     TRADING_SIGNALS_FLAG,
@@ -23,11 +23,19 @@ export default function InstrumentsPage() {
         error: signalsError,
     } = useTradingSignalsQuery(userId)
 
-    // When the flag changes in Feature Management, reload the signals as if the page had
-    // just been opened: the spinner shows for as long as the new variant takes.
-    const reloadSignals = useCallback(() => {
-        void queryClient.resetQueries({ queryKey: signalKeys.byUser(userId) })
-    }, [queryClient, userId])
+    // When trading_signals changes in Feature Management, reload the signals as if the
+    // page had just been opened: the spinner shows for as long as the new variant takes.
+    // When it's unclear which flag changed, refresh them in the background instead and
+    // keep showing the current ones: it's most likely another flag.
+    const reloadSignals = useCallback(
+        (change: FlagChange) => {
+            const queryKey = signalKeys.byUser(userId)
+            void (change === "flag"
+                ? queryClient.resetQueries({ queryKey })
+                : queryClient.invalidateQueries({ queryKey }))
+        },
+        [queryClient, userId]
+    )
     useFlagChanges(TRADING_SIGNALS_FLAG, reloadSignals)
 
     useEffect(() => {

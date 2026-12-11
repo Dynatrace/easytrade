@@ -129,6 +129,35 @@ describe("InstrumentsPage", () => {
             )
         })
 
+        test("refreshes the signals when it's unclear which flag changed", async () => {
+            vi.mocked(getTradingSignals)
+                .mockResolvedValueOnce([])
+                .mockResolvedValueOnce([buySignal])
+            renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => flagsChanged([]))
+
+            expect(await screen.findByText("Buy")).toBeInTheDocument()
+        })
+
+        test("keeps showing the instruments while refreshing after an unclear change", async () => {
+            vi.mocked(getTradingSignals)
+                .mockResolvedValueOnce([])
+                .mockReturnValueOnce(new Promise(() => {}))
+            const { container } = renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => flagsChanged([]))
+            await waitFor(() =>
+                expect(getTradingSignals).toHaveBeenCalledTimes(2)
+            )
+
+            expect(
+                container.querySelector(".page-spinner")
+            ).not.toBeInTheDocument()
+        })
+
         test("ignores changes to other flags", async () => {
             vi.mocked(getTradingSignals).mockResolvedValue([])
             renderPage()
