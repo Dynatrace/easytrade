@@ -1,12 +1,34 @@
 export class ApiError extends Error {
     readonly status: number
     readonly url: string
+    /** The parsed JSON body of the error response, when it had one. */
+    readonly body: unknown
 
-    constructor(status: number, url: string) {
+    constructor(status: number, url: string, body?: unknown) {
         super(`HTTP ${status} for ${url}`)
         this.name = "ApiError"
         this.status = status
         this.url = url
+        this.body = body
+    }
+
+    /** The `message` of a JSON error body, as the broker sends it for rejected requests. */
+    get serverMessage(): string | undefined {
+        const message = (this.body as { message?: unknown } | null | undefined)
+            ?.message
+        return typeof message === "string" && message !== ""
+            ? message
+            : undefined
+    }
+}
+
+async function readErrorBody(response: Response): Promise<unknown> {
+    try {
+        return await response.json()
+    } catch (error) {
+        // Not every error has a JSON body (a proxy error page, for example).
+        console.warn("Error response has no JSON body", error)
+        return undefined
     }
 }
 
@@ -35,7 +57,7 @@ async function request(
 ): Promise<Response> {
     const response = await fetch(url, init)
     if (!response.ok && !allowStatus.includes(response.status)) {
-        throw new ApiError(response.status, url)
+        throw new ApiError(response.status, url, await readErrorBody(response))
     }
     return response
 }
