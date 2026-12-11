@@ -12,6 +12,12 @@ public interface IPluginManager
     Task<string> GetStringValue(string flagKey, string defaultValue, string? targetingKey = null);
 
     /// <summary>
+    /// Evaluates a number flag. The targeting key (e.g. an account ID) lets Feature
+    /// Management serve different values to different callers.
+    /// </summary>
+    Task<double> GetNumberValue(string flagKey, double defaultValue, string? targetingKey = null);
+
+    /// <summary>
     /// Whether flag values can change while the service runs: true with Dynatrace Feature
     /// Management, false for ENABLE_* values (read once at startup) or without a provider.
     /// </summary>

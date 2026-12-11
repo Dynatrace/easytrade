@@ -67,6 +67,15 @@ targeting key. The flag has no environment variable: without Feature Management 
 prices each signal replays, and so how slow `v1` is. See
 [Trading Signals](../../docs/use-cases/trading-signals.md).
 
+## Order Limit
+
+`POST /v1/trade/buy` (quick buy) rejects an order worth more than the `quick_buy_order_limit`
+number flag with `400`. The order value is quantity × open price, and the check runs before
+anything is written. The body is the usual `{statusCode, message}` plus `orderValue` and
+`orderLimit`. The account ID is the flag's targeting key. The flag has no environment
+variable: without Feature Management there is no limit. Quick sell and long buy are not
+limited. See [Order Limit](../../docs/use-cases/order-limit.md).
+
 ## Flag change events
 
 `GET /v1/feature-flags/events` is a server-sent event stream: each Feature Management

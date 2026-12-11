@@ -9,6 +9,8 @@ using OpenFeature.Providers.Memory;
 
 namespace EasyTrade.BrokerService.Test.UnitTests;
 
+// OpenFeature's API is a process-wide singleton, so these classes must not run in parallel.
+[Collection("OpenFeature")]
 public class OpenFeatureTests : IAsyncLifetime
 {
     // Well-formed but fake SDK key; nothing is fetched in these tests.
@@ -94,6 +96,42 @@ public class OpenFeatureTests : IAsyncLifetime
         var forB = await pluginManager.GetStringValue(Constants.TradingSignals, "off", "account-b");
 
         Assert.Equal(("v1", "v2"), (forA, forB));
+    }
+
+    [Fact]
+    public async Task GetNumberValue_FlagSet_ReturnsValue()
+    {
+        var pluginManager = await BuildPluginManager(WithNumberFlag(Constants.QuickBuyOrderLimit, _ => "low"));
+
+        var value = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, double.PositiveInfinity);
+
+        Assert.Equal(100, value);
+    }
+
+    [Fact]
+    public async Task GetNumberValue_FlagMissing_ReturnsDefault()
+    {
+        var pluginManager = await BuildPluginManager(new InMemoryProvider(new Dictionary<string, Flag>()));
+
+        var value = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, double.PositiveInfinity);
+
+        Assert.Equal(double.PositiveInfinity, value);
+    }
+
+    [Fact]
+    public async Task GetNumberValue_WithTargetingKey_ServesValueForThatKey()
+    {
+        var pluginManager = await BuildPluginManager(
+            WithNumberFlag(
+                Constants.QuickBuyOrderLimit,
+                context => context.TargetingKey == "account-a" ? "low" : "high"
+            )
+        );
+
+        var forA = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, 0, "account-a");
+        var forB = await pluginManager.GetNumberValue(Constants.QuickBuyOrderLimit, 0, "account-b");
+
+        Assert.Equal((100d, 100_000d), (forA, forB));
     }
 
     // The expected flag keys and variables, written out by hand on purpose: a typo in
@@ -320,6 +358,21 @@ public class OpenFeatureTests : IAsyncLifetime
                 [key] = new Flag<string>(
                     new Dictionary<string, string> { ["off"] = "off", ["v1"] = "v1", ["v2"] = "v2" },
                     "off",
+                    variantFor
+                ),
+            }
+        );
+
+    private static InMemoryProvider WithNumberFlag(
+        string key,
+        Func<EvaluationContext, string> variantFor
+    ) =>
+        new(
+            new Dictionary<string, Flag>
+            {
+                [key] = new Flag<double>(
+                    new Dictionary<string, double> { ["low"] = 100, ["high"] = 100_000 },
+                    "low",
                     variantFor
                 ),
             }

@@ -54,7 +54,7 @@ Content-Type: application/json
 ### Get trades for account
 GET {{baseUrl}}/v1/trade/{{accountId}}
 
-### Buy instrument
+### Buy instrument (400 with orderValue and orderLimit when it exceeds the quick_buy_order_limit flag)
 POST {{baseUrl}}/v1/trade/buy
 Content-Type: application/json
 

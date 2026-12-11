@@ -17,6 +17,7 @@
         public const string HighCpuUsage = "high_cpu_usage";
         public const string CreditCardValidation = "credit_card_validation";
         public const string TradingSignals = "trading_signals";
+        public const string QuickBuyOrderLimit = "quick_buy_order_limit";
         public const string MainframeServiceAddress = "MAINFRAME_SERVICE_ADDRESS";
         public const string BuildVersion = "BuildVersion";
         public const string BuildDate = "BuildDate";

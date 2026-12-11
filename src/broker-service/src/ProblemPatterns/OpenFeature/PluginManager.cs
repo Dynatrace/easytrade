@@ -39,6 +39,21 @@ public class PluginManager(FeatureProvider? provider, ILogger<PluginManager> log
                     : EvaluationContext.Builder().SetTargetingKey(targetingKey).Build()
             );
 
+    public Task<double> GetNumberValue(
+        string flagKey,
+        double defaultValue,
+        string? targetingKey = null
+    ) =>
+        _openFeature
+            .GetClient()
+            .GetDoubleValueAsync(
+                flagKey,
+                defaultValue,
+                targetingKey is null
+                    ? null
+                    : EvaluationContext.Builder().SetTargetingKey(targetingKey).Build()
+            );
+
     public async Task InitializeAsync()
     {
         if (_initialized)
