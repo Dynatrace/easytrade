@@ -119,12 +119,9 @@ export async function getOrderStatus(
             body
         ) as OrderStatusXmlDto
 
-        if (StandardResponse.statusCode === 404) {
-            return { type: "not_found" }
-        }
         const results = StandardResponse.results
-        if (results === undefined) {
-            throw new Error("Field [results] not found in response.")
+        if (StandardResponse.statusCode === 404 || results === undefined) {
+            return { type: "not_found" }
         }
         return {
             type: "success",

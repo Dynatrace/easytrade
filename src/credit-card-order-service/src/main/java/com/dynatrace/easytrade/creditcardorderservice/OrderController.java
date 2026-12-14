@@ -41,6 +41,7 @@ public class OrderController {
 
     public static final String ORDER_IDS_DO_NOT_MATCH = "Credit card order found in path and request body don't match!";
     public static final String NO_STATUS_FOR_ID = "There does not exist a status for the credit card order: %s";
+    public static final String NO_STATUS_FOR_ACCOUNT = "There is no credit card order for the given account id.";
     public static final String STATUS_UPDATED = "Credit card order status updated successfully.";
     public static final String UNKNOWN_STATUS_CHANGE = "This status change is somehow unsupported? Tried to update from %s to %s!";
     public static final String WRONG_SEQUENCE = "%s Tried to update from %s to %s!";
@@ -111,8 +112,7 @@ public class OrderController {
             Optional<CreditCardOrderStatus> status = dbAdapterClient.getLastOrderStatusByAccountId(accountId);
             return status
                     .map(s -> buildResponseEntity(HttpStatus.OK, "Status found successfully.", s))
-                    .orElse(buildResponseEntity(HttpStatus.NOT_FOUND,
-                            "Status for the given account id does not exist!"));
+                    .orElse(buildResponseEntity(HttpStatus.OK, NO_STATUS_FOR_ACCOUNT));
         } catch (RuntimeException e) {
             return handleException(e);
         } catch (Exception e) {

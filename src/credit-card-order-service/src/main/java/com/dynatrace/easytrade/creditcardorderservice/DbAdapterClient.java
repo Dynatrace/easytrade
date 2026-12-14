@@ -69,8 +69,9 @@ public class DbAdapterClient {
 
     public Optional<CreditCardOrderStatus> getLastOrderStatusByAccountId(String accountId) {
         try {
-            return Optional.of(fromProto(
-                    stub.getLastOrderStatusByAccountId(lastOrderStatusByAccountIdToProto(accountId))));
+            CreditCardOrderStatusMessage status = stub
+                    .getLastOrderStatusByAccountId(lastOrderStatusByAccountIdToProto(accountId));
+            return status.getId().isEmpty() ? Optional.empty() : Optional.of(fromProto(status));
         } catch (StatusRuntimeException e) {
             return handleNotFound(e, Optional.empty());
         }
