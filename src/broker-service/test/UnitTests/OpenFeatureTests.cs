@@ -411,6 +411,33 @@ public class OpenFeatureTests : IAsyncLifetime
         Assert.Equal(1, version);
     }
 
+    [Fact]
+    public void FromConfiguration_SdkKeyWithSurroundingWhitespace_ReturnsDynatraceProvider()
+    {
+        // A key pasted into a secret often ends in a newline.
+        var provider = FeatureManagementProvider.FromConfiguration(
+            Configuration($" {FakeSdkKey}\n"),
+            NullLoggerFactory.Instance
+        );
+
+        Assert.IsType<DynatraceProvider>(provider);
+    }
+
+    [Fact]
+    public void FromConfiguration_OriginWithSurroundingWhitespace_ReturnsDynatraceProvider()
+    {
+        var provider = FeatureManagementProvider.FromConfiguration(
+            Configuration(
+                FakeSdkKey,
+                (Constants.FeatureManagementConfigOrigin, " https://config.example.com\n"),
+                (Constants.FeatureManagementMetricsOrigin, " https://metrics.example.com\n")
+            ),
+            NullLoggerFactory.Instance
+        );
+
+        Assert.IsType<DynatraceProvider>(provider);
+    }
+
     private static InMemoryProvider WithFlag(string key, bool enabled) =>
         new(
             new Dictionary<string, Flag>

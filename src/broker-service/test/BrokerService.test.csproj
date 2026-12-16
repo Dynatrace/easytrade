@@ -19,7 +19,10 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
     <!-- Not a direct dependency: pins the version Dynatrace.OpenFeature pulls in transitively
-         (8.0.0, GHSA-vmv3-wvjp-wqpj). Can be removed once the provider depends on a patched version. -->
+         (8.0.0 via OpenFeature.Providers.Flagd.Core; GHSA-vmv3-wvjp-wqpj, GHSA-jhxf-6qff-p2jg).
+         Only this project needs it: the service is a web project, so NuGet prunes the package and
+         the image uses the copy in the ASP.NET Core runtime, patched by the Dockerfile's base image.
+         Can be removed once the provider depends on a patched version. -->
     <PackageReference Include="System.Formats.Cbor" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>

@@ -128,6 +128,21 @@ class FeatureManagementProviderTest {
                 Map.of(FeatureManagementProvider.SDK_KEY, FAKE_SDK_KEY, MELTDOWN_VAR, "true")::get));
     }
 
+    @Test
+    void fromEnvironment_sdkKeyWithSurroundingWhitespace_returnsDynatraceProvider() {
+        // A key pasted into a secret often ends in a newline.
+        assertInstanceOf(DynatraceProvider.class, FeatureManagementProvider.fromEnvironment(
+                Map.of(FeatureManagementProvider.SDK_KEY, " " + FAKE_SDK_KEY + "\n")::get));
+    }
+
+    @Test
+    void fromEnvironment_originWithSurroundingWhitespace_returnsDynatraceProvider() {
+        assertInstanceOf(DynatraceProvider.class, FeatureManagementProvider.fromEnvironment(
+                Map.of(FeatureManagementProvider.SDK_KEY, FAKE_SDK_KEY,
+                        FeatureManagementProvider.CONFIG_ORIGIN, " https://config.example.com\n",
+                        FeatureManagementProvider.METRICS_ORIGIN, " https://metrics.example.com\n")::get));
+    }
+
     // Evaluates the meltdown flag through OpenFeature, under a domain unique to the test.
     private static boolean evaluate(TestInfo test, FeatureProvider provider, boolean defaultValue) {
         String domain = test.getDisplayName();
