@@ -239,22 +239,28 @@ public class FeatureFlagEventsTests
         Assert.False(plugins.HasSubscribers);
     }
 
-    [Fact]
-    public async Task UseProblemPatterns_FlagEventsRequest_SkipsProblemPatterns()
+    [Theory]
+    [InlineData("/v1/feature-flags/events")]
+    [InlineData("/v1/feature-flags/events/")]
+    [InlineData("/V1/Feature-Flags/Events")]
+    public async Task UseProblemPatterns_FlagEventsRequest_SkipsProblemPatterns(string path)
     {
         var plugins = new FakePluginManager();
 
-        await RunPipeline(plugins, "/v1/feature-flags/events");
+        await RunPipeline(plugins, path);
 
         Assert.Empty(plugins.EvaluatedBooleanFlags);
     }
 
-    [Fact]
-    public async Task UseProblemPatterns_OtherRequest_EvaluatesProblemPatternFlags()
+    [Theory]
+    [InlineData("/v1/instrument/signals")]
+    // Not the stream: no route matches it, so it still runs the problem patterns.
+    [InlineData("/v1/feature-flags/events/other")]
+    public async Task UseProblemPatterns_OtherRequest_EvaluatesProblemPatternFlags(string path)
     {
         var plugins = new FakePluginManager();
 
-        await RunPipeline(plugins, "/v1/instrument/signals");
+        await RunPipeline(plugins, path);
 
         Assert.Equal(
             [Constants.HighCpuUsage, Constants.CreditCardValidation],

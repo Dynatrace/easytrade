@@ -24,6 +24,12 @@ public static class ProblemPatternMiddlewareExtension
             }
         );
 
+    // Routing also matches the path with a trailing slash. Not StartsWithSegments: that
+    // would also exempt paths below the stream, which no route serves.
     public static bool IsFlagEventsRequest(HttpRequest request) =>
-        request.Path.Equals(FlagEventsPath, StringComparison.OrdinalIgnoreCase);
+        string.Equals(
+            request.Path.Value?.TrimEnd('/'),
+            FlagEventsPath.Value,
+            StringComparison.OrdinalIgnoreCase
+        );
 }
