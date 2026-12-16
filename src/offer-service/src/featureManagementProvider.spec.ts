@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert"
-import { test } from "node:test"
+import { after, test } from "node:test"
 import { DynatraceProvider } from "@dynatrace/openfeature-provider-node"
 import {
     OpenFeature,
@@ -7,7 +7,13 @@ import {
     TypedInMemoryProvider,
 } from "@openfeature/server-sdk"
 import { ENV_FLAG_VARIABLES } from "./environmentFlags"
-import { SDK_KEY_ENV, createFeatureManagementProvider } from "./openfeature"
+import {
+    SDK_KEY_ENV,
+    createFeatureManagementProvider,
+} from "./featureManagementProvider"
+
+// Shut down the providers the tests register under their own domains.
+after(() => OpenFeature.clearProviders())
 
 // Well-formed but fake SDK key; nothing is fetched in these tests.
 const FAKE_SDK_KEY =
