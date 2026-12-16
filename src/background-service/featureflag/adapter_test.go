@@ -13,6 +13,7 @@ import (
 
 	dynatrace "github.com/Dynatrace/openfeature-provider-go"
 	"github.com/open-feature/go-sdk/openfeature"
+	"github.com/open-feature/go-sdk/openfeature/memprovider"
 	"go.uber.org/zap"
 
 	"dynatrace.com/easytrade/background-service/config"
@@ -74,6 +75,37 @@ func TestGetBool_ConfigAvailable_ReturnsFlagValue(t *testing.T) {
 	a := NewAdapter(openfeature.NewClient(t.Name()))
 	if got, _ := a.GetBool(context.Background(), "factory_crisis", false); got != true {
 		t.Fatalf("expected true, got %v", got)
+	}
+}
+
+func TestGetBool_FlagNotInFeatureManagement_ReturnsDefaultWithoutError(t *testing.T) {
+	server := newConfigServer(t, func() bool { return false })
+	c := newTestConnector(t, server.URL, &atomic.Int32{})
+
+	if err := c.run(context.Background()); err != nil {
+		t.Fatalf("provider failed to start: %v", err)
+	}
+
+	a := NewAdapter(openfeature.NewClient(t.Name()))
+	got, err := a.GetBool(context.Background(), "high_cpu_usage", false)
+	if got != false || err != nil {
+		t.Fatalf("expected (false, nil) for a flag the configuration doesn't define, got (%v, %v)", got, err)
+	}
+}
+
+func TestGetBool_OtherEvaluationError_ReturnsError(t *testing.T) {
+	// A string flag evaluated as a boolean fails with TYPE_MISMATCH, not FLAG_NOT_FOUND.
+	provider := memprovider.NewInMemoryProvider(map[string]memprovider.InMemoryFlag{
+		"factory_crisis": {State: memprovider.Enabled, DefaultVariant: "on", Variants: map[string]any{"on": "yes"}},
+	})
+	if err := openfeature.SetNamedProviderAndWait(t.Name(), provider); err != nil {
+		t.Fatalf("provider failed to start: %v", err)
+	}
+	t.Cleanup(func() { openfeature.SetNamedProvider(t.Name(), openfeature.NoopProvider{}) })
+
+	a := NewAdapter(openfeature.NewClient(t.Name()))
+	if _, err := a.GetBool(context.Background(), "factory_crisis", false); err == nil {
+		t.Fatal("expected the type mismatch to be returned as an error")
 	}
 }
 
