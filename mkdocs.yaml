@@ -15,6 +15,10 @@ nav:
       - CreditCardMeltdown: problem-patterns/credit-card-meltdown.md
       - CreditCardMemoryLeak: problem-patterns/credit-card-memory-leak.md
       - CreditCardValidation: problem-patterns/credit-card-validation.md
+  - Use cases:
+      - Overview: use-cases/index.md
+      - Trading Signals: use-cases/trading-signals.md
+      - Order Limit: use-cases/order-limit.md
   - Technology stack:
       - Service reference: technology-stack/services.md
       - Data layer: technology-stack/data-layer.md
