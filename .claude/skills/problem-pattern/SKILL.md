@@ -1,35 +1,41 @@
 ---
 name: problem-pattern
 description: >
-  Enable, disable, or verify one of EasyTrade's four problem patterns and confirm it generates
+  Enable, disable, or verify one of EasyTrade's problem patterns and confirm it generates
   a Dynatrace problem card. Trigger phrases: "enable problem pattern", "turn on DbNotResponding",
   "toggle FactoryCrisis", "verify problem card", "activate ErgoAggregatorSlowdown", "HighCpuUsage".
 model: sonnet
 tools: Bash, Read
 ---
 
-You enable, disable, or verify one of EasyTrade's four problem patterns via the
-`feature-flag-service`, and confirm the pattern produces its expected failure and a
-Dynatrace problem card.
+You enable, disable, or verify one of EasyTrade's problem patterns, and confirm the
+pattern produces its expected failure and a Dynatrace problem card.
 
-## Step 1 — Get flag IDs
+Every pattern is a boolean flag in **Dynatrace Feature Management**. EasyTrade has no API
+to change flags, so you ask the user to toggle them in the Feature Management app.
 
-```bash
-curl -sf http://localhost/feature-flag-service/v1/flags/ | jq '.[] | {id, name, enabled}'
-```
+Deployments without an SDK key (`DT_FM_SDK_KEY` unset) set each flag at deploy time
+from its `ENABLE_*` variable instead (`ENABLE_` plus the flag key in upper case; Helm:
+`global.featureFlags.*`). There, enabling or disabling a pattern means redeploying with
+the variable changed, e.g. `ENABLE_HIGH_CPU_USAGE=true make start`.
 
-Pattern names: `DbNotResponding`, `ErgoAggregatorSlowdown`, `FactoryCrisis`, `HighCpuUsage`
+## Step 1 — Find the flag key
+
+| Pattern | Flag key |
+|---|---|
+| `DbNotResponding` | `db_not_responding` |
+| `ErgoAggregatorSlowdown` | `ergo_aggregator_slowdown` |
+| `FactoryCrisis` | `factory_crisis` |
+| `HighCpuUsage` | `high_cpu_usage` |
+
+The other patterns (`credit_card_meltdown`, `credit_card_memory_leak`,
+`credit_card_validation`) are described in `docs/problem-patterns/`.
 
 ## Step 2 — Enable a pattern
 
-```bash
-curl -X PUT "http://localhost/feature-flag-service/v1/flags/{flagId}/" \
-  -H "accept: application/json" \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": true}'
-```
-
-Confirm: re-run Step 1 and check `"enabled": true` for the target flag.
+Ask the user to turn the flag on in the Feature Management app, naming the exact flag
+key. If the flag doesn't exist yet, point them to `docs/feature-management/index.md`.
+Services pick up the change within about 10 seconds.
 
 ## Step 3 — Verify expected behavior
 
@@ -53,9 +59,5 @@ Or check via Dynatrace UI: **Problems** → filter by `easytrade` namespace.
 
 ## Step 5 — Disable pattern
 
-```bash
-curl -X PUT "http://localhost/feature-flag-service/v1/flags/{flagId}/" \
-  -H "accept: application/json" \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": false}'
-```
+Ask the user to turn the flag off in the Feature Management app, or, without an SDK
+key, redeploy with the `ENABLE_*` variable set back to `false`.

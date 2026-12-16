@@ -28,6 +28,7 @@ monaco deploy manifest.yaml -e {{environment-name}} -p {{project-name}}
 monaco deploy manifest.yaml -e dev -p oneagent-features   # OneAgent features only
 monaco deploy manifest.yaml -e dev -p bizevents           # bizevents (+ oneagent-features they reference)
 monaco deploy manifest.yaml -e dev -p bizflow             # bizflows
+monaco deploy manifest.yaml -e dev -p tracing             # trace sampling rule that ignores the flag event stream
 ```
 
 > NOTE: If you want to exclude some parts of the configuration, change `skip: false` to `skip: true` in corresponding `config.yaml`, eg. for the `easytrade_broker-service_quick-buy` bizevent in `bizevents/config.yaml`.

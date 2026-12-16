@@ -38,7 +38,7 @@ straight from your editor. Plus `/version`, `/livez` and `/readyz`.
 
 ### Db not responding
 
-When enabled, no new records will be added to Trade table, as they will fail. Problem pattern can be enabled using the api provided with the feature flag service.
+When enabled, no new records will be added to Trade table, as they will fail.
 
 ### High CPU usage
 
@@ -50,8 +50,41 @@ When enabled, the `cardNumber` field from deposit and withdraw request bodies is
 
 If the mainframe is unreachable, returns an error, or `MAINFRAME_SERVICE_ADDRESS` is not configured, the middleware fails open and the request proceeds normally. This means `MAINFRAME_SERVICE_ADDRESS` is only required when the flag is enabled.
 
-The problem patterns are toggled through the feature flag service. The responses from the service are cached for **FEATURE_FLAG_CACHE_DURATION_S** or the default value if the env var is not set.
+The problem patterns are toggled in Dynatrace Feature Management. The service reads its SDK key from **DT_FM_SDK_KEY**. When it is unset, the flags are set once at startup from **ENABLE_DB_NOT_RESPONDING**, **ENABLE_HIGH_CPU_USAGE** and **ENABLE_CREDIT_CARD_VALIDATION** (all `false` by default). **DT_FM_CONFIG_ORIGIN** and **DT_FM_METRICS_ORIGIN** optionally override where the provider connects. See [Feature Management setup](../../docs/feature-management/index.md).
 
 | Environment variable | Description |
 | -------------------- | ----------- |
 | `MAINFRAME_SERVICE_ADDRESS` | Base URL of the mainframe service (e.g. `https://<mainframe-host>:<port>`). Only required when the flag is enabled. |
+
+## Trading Signals
+
+`GET /v1/instrument/signals?accountId=` returns a Buy/Hold/Sell signal and hit rate per
+instrument for the Instruments page. The `trading_signals` string flag selects the
+release: `off` (empty list), `v1` (slow: one price request per instrument and a quadratic
+calculation) or `v2` (one batched request, single pass). The account ID is the flag's
+targeting key. The flag has no environment variable: without Feature Management it is
+`off`. **TRADING_SIGNALS_REPLAY_HOURS** (default 12, 1 to 24) sets how many hours of
+prices each signal replays, and so how slow `v1` is. See
+[Trading Signals](../../docs/use-cases/trading-signals.md).
+
+## Order Limit
+
+`POST /v1/trade/buy` (quick buy) rejects an order worth more than the `quick_buy_order_limit`
+number flag with `400`. The order value is quantity × open price, and the check runs before
+anything is written. The body is the usual `{statusCode, message}` plus `orderValue` and
+`orderLimit`. The account ID is the flag's targeting key. The flag has no environment
+variable: without Feature Management there is no limit. Quick sell and long buy are not
+limited. See [Order Limit](../../docs/use-cases/order-limit.md).
+
+## Flag change events
+
+`GET /v1/feature-flags/events` is a server-sent event stream: each Feature Management
+change sends a `flags-changed` event with `{"flags":[...]}` (the changed flag keys, or an
+empty list when the provider doesn't say). The Instruments page uses it to reload its
+signals. Each connection ends after 5 minutes or when the service shuts down (the browser
+reconnects), with a heartbeat every 15 seconds. Every connection starts with a
+`flags-connected` event, and every event's ID is the configuration version; when the
+browser reconnects with an older `Last-Event-ID`, the new connection starts with a
+`flags-changed` event with an empty list, so changes in between aren't lost. Without
+Feature Management the endpoint sends a single `flags-unsupported` event and ends. The
+problem-pattern middleware skips this endpoint.

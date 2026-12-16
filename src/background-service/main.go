@@ -22,13 +22,12 @@ func main() {
 
 	defer l.Sync()
 
-	if err := openfeature.SetProviderAndWait(featureflag.NewProviderFromEnv(values)); err != nil {
-		l.Errorw("Failed to initialize feature flag provider", "err", err)
-	}
-	flagClient := featureflag.NewAdapter(openfeature.NewClient("background-service"))
-
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer stop()
+
+	// Dynatrace Feature Management; flags use their code defaults until the provider is ready
+	featureflag.Start(ctx, values)
+	flagClient := featureflag.NewAdapter(openfeature.NewClient(featureflag.Domain))
 	// aggregator-service: 5 platforms x (check-offers + signup) jobs
 	aggregator.Start(ctx, values)
 

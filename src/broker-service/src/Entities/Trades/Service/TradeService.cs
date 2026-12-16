@@ -7,6 +7,7 @@ using EasyTrade.BrokerService.Entities.Products.Repository;
 using EasyTrade.BrokerService.Entities.Trades.Repository;
 using EasyTrade.BrokerService.ExceptionHandling.Exceptions;
 using EasyTrade.BrokerService.Helpers;
+using EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 
 namespace EasyTrade.BrokerService.Entities.Trades.Service;
 
@@ -16,6 +17,7 @@ public class TradeService(
     IPriceServiceConnector priceService,
     IProductRepository productRepository,
     ITradeRepository tradeRepository,
+    IPluginManager pluginManager,
     ILogger<TradeService> logger
 )
     : TradeServiceBase(
@@ -87,6 +89,7 @@ public class TradeService(
     )
     {
         var cost = amount * ctx.OpenPrice;
+        await EnforceOrderLimit(accountId, cost);
         if (cost + ctx.Product.Ppt > ctx.Balance.Value)
             throw new NotEnoughMoneyException(
                 $"Not enough money to buy this asset (missing {cost + ctx.Product.Ppt - ctx.Balance.Value})"
@@ -99,6 +102,42 @@ public class TradeService(
         await UpdateOwnedInstrument(accountId, instrumentId, amount);
         return trade;
     }
+
+    /// <summary>
+    /// Rejects a quick buy worth more than the quick_buy_order_limit flag allows. Runs before
+    /// anything is written, so a rejected order leaves no trade, balance or holding behind.
+    /// A missing flag, or Feature Management not being configured, means no limit. A negative
+    /// limit counts as 0, and a value that isn't a number (NaN) as no limit. Both are compared
+    /// in cents, as the rejection message shows them, so an order is never rejected with
+    /// "100.00 exceeds the order limit of 100.00".
+    /// </summary>
+    private async Task EnforceOrderLimit(Guid accountId, decimal orderValue)
+    {
+        var limit = await pluginManager.GetNumberValue(
+            Constants.QuickBuyOrderLimit,
+            double.PositiveInfinity,
+            accountId.ToString()
+        );
+        // Also handles infinite and huge limits, which don't fit in a decimal.
+        if (double.IsNaN(limit) || (double)orderValue <= limit)
+            return;
+        // Below the order value here, so it fits in a decimal.
+        var limitInCents = ToCents((decimal)Math.Max(limit, 0));
+        if (ToCents(orderValue) <= limitInCents)
+            return;
+
+        _logger.LogWarning(
+            "Quick buy rejected: order value [{orderValue}] exceeds the order limit [{orderLimit}] for account ID [{accountId}]",
+            orderValue,
+            limitInCents,
+            accountId
+        );
+        throw new OrderLimitExceededException(orderValue, limitInCents);
+    }
+
+    // Rounds like the "0.00" format of the rejection message.
+    private static decimal ToCents(decimal value) =>
+        Math.Round(value, 2, MidpointRounding.AwayFromZero);
 
     private async Task<Trade> ExecuteQuickSell(
         Guid accountId,

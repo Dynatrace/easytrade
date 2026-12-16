@@ -19,7 +19,10 @@ Single Go binary that consolidates four former EasyTrade services.
 | `THIRD_PARTY_RATE` | no | `10` | thirdparty (seconds between runs) |
 | `DELAY_CHANCE_PERCENT` | no | `20` | thirdparty (% chance of extra delay per manufacture run) |
 | `DB_ADAPTER_ADDRESS` | yes | — | contentcreator (gRPC `host:port`) |
-| `FEATURE_FLAG_SERVICE_ADDRESS` | yes | — | thirdparty + operator |
+| `DT_FM_SDK_KEY` | no | — | thirdparty + operator (Dynatrace Feature Management SDK key; when unset, flags come from the `ENABLE_*` variables) |
+| `ENABLE_FACTORY_CRISIS`, `ENABLE_HIGH_CPU_USAGE` (and the other `ENABLE_*` flags) | no | `false` | thirdparty + operator, only when `DT_FM_SDK_KEY` is unset; read once at startup. See [Without Feature Management](../../docs/feature-management/index.md#without-feature-management) |
+| `DT_FM_CONFIG_ORIGIN` | no | Dynatrace CDN | override where flag configuration is fetched from (e.g. a proxy) |
+| `DT_FM_METRICS_ORIGIN` | no | Dynatrace | override where flag evaluation metrics are sent |
 | `POD_NAMESPACE` | — | — | operator gate — must be **absent** outside Kubernetes; set by the Downward API in-cluster |
 | `SYNC_INTERVAL` | no | `5s` | operator (reconciliation loop interval; only read when `POD_NAMESPACE` is set) |
 | `HIGH_CPU_USAGE_BROKER_SERVICE_CPU_LIMIT` | no | `300m` | operator |

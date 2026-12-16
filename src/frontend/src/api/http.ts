@@ -1,17 +1,51 @@
 export class ApiError extends Error {
     readonly status: number
     readonly url: string
+    /** The parsed JSON body of the error response, when it had one. */
+    readonly body: unknown
 
-    constructor(status: number, url: string) {
+    constructor(status: number, url: string, body?: unknown) {
         super(`HTTP ${status} for ${url}`)
         this.name = "ApiError"
         this.status = status
         this.url = url
+        this.body = body
+    }
+
+    /** The `message` of a JSON error body, as the broker sends it for rejected requests. */
+    get serverMessage(): string | undefined {
+        const message = (this.body as { message?: unknown } | null | undefined)
+            ?.message
+        return typeof message === "string" && message !== ""
+            ? message
+            : undefined
+    }
+}
+
+/** True for application/json and any +json type, such as ASP.NET's application/problem+json. */
+function hasJsonBody(response: Response): boolean {
+    const type = (response.headers.get("Content-Type") ?? "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase()
+    return type === "application/json" || type.endsWith("+json")
+}
+
+async function readErrorBody(response: Response): Promise<unknown> {
+    // Not every error has a JSON body (a proxy error page, an empty 404), and that
+    // is normal: only a response that says it is JSON is read.
+    if (!hasJsonBody(response)) {
+        return undefined
+    }
+    try {
+        return await response.json()
+    } catch (error) {
+        console.warn("Error response says it is JSON but isn't", error)
+        return undefined
     }
 }
 
 export const services = {
-    featureFlag: () => `${window.location.origin}/feature-flag-service/v1`,
     user: () => `${window.location.origin}/user-service/api`,
     broker: () => `${window.location.origin}/broker-service/v1`,
     pricing: () => `${window.location.origin}/pricing-service/v1`,
@@ -36,7 +70,7 @@ async function request(
 ): Promise<Response> {
     const response = await fetch(url, init)
     if (!response.ok && !allowStatus.includes(response.status)) {
-        throw new ApiError(response.status, url)
+        throw new ApiError(response.status, url, await readErrorBody(response))
     }
     return response
 }

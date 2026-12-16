@@ -3,6 +3,7 @@ projects:
   - name: bizevents
   - name: bizflow
   - name: oneagent-features
+  - name: tracing
 environmentGroups:
   - name: development
     environments:

@@ -10,12 +10,14 @@
     "dev": "APP_PORT=8087 ts-node src/app.ts",
     "generate:proto": "sh generate-proto.sh",
     "build": "npm run generate:proto && rm -rf ./dist && tsc",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "test": "node --require ts-node/register --test 'src/**/*.spec.ts'"
   },
   "author": "tomasz.wieremjewicz@dynatrace.com",
   "license": "ISC",
   "dependencies": {
     "@bufbuild/protobuf": "^2.16.0",
+    "@dynatrace/openfeature-provider-node": "0.1.0-alpha",
     "@grpc/grpc-js": "^1.14.6",
     "@openfeature/server-sdk": "^1.23.0",
     "express": "^5.3.0",

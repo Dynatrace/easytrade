@@ -1,7 +1,14 @@
 import { Instrument } from "../../api/instrument"
+import { TradingSignal } from "../../api/signal"
 import InstrumentCard from "./InstrumentCard"
 
-export default function InstrumentsGrid({ instruments }: { instruments: Instrument[] }) {
+type Props = {
+    instruments: Instrument[]
+    /** Trading signal per instrument ID; instruments without one show no badge. */
+    signals?: ReadonlyMap<string, TradingSignal>
+}
+
+export default function InstrumentsGrid({ instruments, signals }: Props) {
     return (
         <div className="instruments-grid" data-dt-features="instruments">
             {instruments.map((instrument) => (
@@ -12,6 +19,7 @@ export default function InstrumentsGrid({ instruments }: { instruments: Instrume
                     price={instrument.price}
                     name={instrument.name}
                     amount={instrument.amount}
+                    signal={signals?.get(instrument.id)}
                 />
             ))}
         </div>

@@ -9,7 +9,7 @@ Detailed per-language conventions live in `.claude/rules/`.
 
 ## What is EasyTrade
 
-Fake stock-broking demo application for Dynatrace showcases. 12 microservices communicate over REST (mostly JSON; some services also accept XML). All traffic routes through an nginx reverse proxy (`reverse-proxy`) on port 80.
+Fake stock-broking demo application for Dynatrace showcases. 11 microservices communicate over REST (mostly JSON; some services also accept XML). All traffic routes through an nginx reverse proxy (`reverse-proxy`) on port 80.
 
 State lives in one `db` service. `db-adapter` is the only component that holds a database connection — every other service reaches it over gRPC on port `50051` using the shared contracts in `src/proto/` (see `src/proto/ADAPTER_SERVICES.md`). The backend is chosen with `DB_TYPE`/`DB_URL` in `.env`: **MSSQL by default**, Postgres supported as an alternate.
 
@@ -18,7 +18,7 @@ State lives in one `db` service. `db-adapter` is the only component that holds a
 | Stack | Services |
 |---|---|
 | Java 21 / Spring Boot / Gradle | `credit-card-order-service` |
-| Go + Go Modules | `background-service`, `db-adapter`, `pricing-service`, `user-service`, `feature-flag-service` |
+| Go + Go Modules | `background-service`, `db-adapter`, `pricing-service`, `user-service` |
 | TypeScript / Node.js / npm | `frontend` (React + Vite), `loadgen`, `offer-service` (Express) |
 | C# / .NET 10 | `broker-service` |
 | Config only | `reverse-proxy` (nginx), `db` (MSSQL and Postgres) |
@@ -102,12 +102,11 @@ For Node, use `overrides` in `package.json` to pin transitive deps; run `npm ins
 
 ## Feature flags / problem patterns
 
-Feature flags control four problem patterns (`DbNotResponding`, `ErgoAggregatorSlowdown`, `FactoryCrisis`, `HighCpuUsage`). Toggle via:
-```bash
-curl -X PUT "http://localhost/feature-flag-service/v1/flags/{flagId}" \
-  -H "accept: application/json" -d '{"enabled": true}'
-```
-`{flagId}` is the snake_case id (`db_not_responding`, `ergo_aggregator_slowdown`, `factory_crisis`, `high_cpu_usage`), not the PascalCase name. `GET /v1/flags` lists all 8 flags. Omit the trailing slash — the router redirects it and the redirect drops the request body.
+Feature flags control seven problem patterns (`DbNotResponding`, `ErgoAggregatorSlowdown`, `FactoryCrisis`, `HighCpuUsage`, `CreditCardMeltdown`, `CreditCardMemoryLeak`, `CreditCardValidation`). Flags live in **Dynatrace Feature Management**; toggle them in the Feature Management app. Flag keys are snake_case (`db_not_responding`, `ergo_aggregator_slowdown`, `factory_crisis`, `high_cpu_usage`, `credit_card_meltdown`, `credit_card_memory_leak`, `credit_card_validation`), not the PascalCase names — see `docs/feature-management/index.md`.
+
+The four flag-reading services (`broker-service`, `background-service`, `credit-card-order-service`, `offer-service`) evaluate flags in-process with the Dynatrace OpenFeature provider, configured from `DT_FM_SDK_KEY` (optional `DT_FM_CONFIG_ORIGIN` / `DT_FM_METRICS_ORIGIN`). Without an SDK key, each service registers OpenFeature's in-memory provider filled once at startup from `ENABLE_*` env vars (e.g. `ENABLE_HIGH_CPU_USAGE=true`; Helm `global.featureFlags.*`), all `false` by default. With a key, `ENABLE_*` is ignored. Every flag service reads all seven `ENABLE_*` vars, and the compose files and Helm chart pass all seven to all four services. Never commit an SDK key: Helm reads it from a Secret (`global.featureManagement`), compose from the shell.
+
+Use-case flags are separate from problem patterns and have no `ENABLE_*` variable (off without Feature Management): `trading_signals` (string `off`/`v1`/`v2`, broker-service, account ID as targeting key) and `quick_buy_order_limit` (number, max quick-buy order value, no limit when unset, broker-service, account ID as targeting key) — see `docs/use-cases/`.
 
 ## Dynatrace / Observability
 

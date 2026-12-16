@@ -14,7 +14,6 @@ flowchart TD
     background-service --> db-adapter
     background-service --> offer-service
     broker-service --> db-adapter
-    broker-service --> feature-flag-service
     broker-service --> pricing-service
     broker-service --> user-service
     credit-card-order-service --> background-service
@@ -22,23 +21,19 @@ flowchart TD
     db-adapter --> db
     loadgen --> reverse-proxy
     offer-service --> db-adapter
-    offer-service --> feature-flag-service
     offer-service --> user-service
     pricing-service --> db-adapter
     reverse-proxy --> background-service
     reverse-proxy --> broker-service
     reverse-proxy --> credit-card-order-service
-    reverse-proxy --> feature-flag-service
     reverse-proxy --> frontend
     reverse-proxy --> offer-service
     reverse-proxy --> pricing-service
     user-service --> db-adapter
     background-service -.-> credit-card-order-service
-    background-service -.-> feature-flag-service
-    credit-card-order-service -.-> feature-flag-service
 
     class broker-service dotnet
-    class background-service,db-adapter,feature-flag-service,pricing-service,user-service go
+    class background-service,db-adapter,pricing-service,user-service go
     class credit-card-order-service java
     class frontend,loadgen,offer-service node
     class db,reverse-proxy other
@@ -76,7 +71,6 @@ EasyTrade consists of the following services/components:
 | [Credit card order service](src/credit-card-order-service/README.md) | 80         | `/credit-card-order-service` |
 | Db                                                                   | --         | `---`                        |
 | [Db adapter](src/db-adapter/README.md)                               | --         | `---`                        |
-| [Feature flag service](src/feature-flag-service/README.md)           | 80         | `/feature-flag-service`      |
 | [Frontend](src/frontend/README.md)                                   | 80         | `/`                          |
 | [Loadgen](src/loadgen/README.md)                                     | --         | `---`                        |
 | [Offer service](src/offer-service/README.md)                         | 80         | `/offer-service`             |
@@ -172,7 +166,6 @@ directly instead of going through nginx:
 | `user-service`              | 8089                          | 8080           |
 | `credit-card-order-service` | 8091                          | 8080           |
 | `frontend`                  | 8092                          | 3000           |
-| `feature-flag-service`      | 8094                          | 8080           |
 | `background-service`        | 8095                          | 8080           |
 | `db-adapter`                | 50051 (gRPC), 8096 (health)   | 50051, 8080    |
 | `loadgen`                   | 8097                          | 8080           |
@@ -302,9 +295,10 @@ If you want to use easyTrade, then you will need a user. You can either:
 
 ## Problem patterns
 
-Currently there are 4 problem patterns supported in easyTrade (the feature flag service
-exposes 8 flags in total - the remaining ones gate frontend flag management, credit card
-meltdown, credit card memory leak and credit card validation):
+easyTrade supports seven problem patterns, each turned on and off by a flag in Dynatrace
+Feature Management. The four below are described here; see
+[Problem patterns](docs/problem-patterns/index.md) for all seven (the others are credit
+card meltdown, credit card memory leak and credit card validation):
 
 1. DbNotResponding - after turning it on no new trades can be created as the database will throw an error. This problem pattern is kind of proof on concept that problem patterns work. Running it for around 20 minutes should generate a problem in dynatrace.
 
@@ -317,28 +311,38 @@ meltdown, credit card memory leak and credit card validation):
 
 4. HighCpuUsage - this problem pattern causes a slowdown of broker-service response time and highly increases CPU usage during that time. If the app is deployed on K8s, a CPU resource limit is also applied by background-service's operator subsystem. This should generate CPU throttling on the pod.
 
-The API identifies each pattern by a snake_case flag id, not by the name used above.
-Note there is no trailing slash - the router redirects `/v1/flags/{id}/` and the redirect
-drops the request body, so the toggle silently does nothing.
+Each pattern is identified by a snake_case flag key, not by the name used above:
 
-| Problem pattern         | Flag id                    |
+| Problem pattern         | Flag key                   |
 | ----------------------- | -------------------------- |
 | DbNotResponding         | `db_not_responding`        |
 | ErgoAggregatorSlowdown  | `ergo_aggregator_slowdown` |
 | FactoryCrisis           | `factory_crisis`           |
 | HighCpuUsage            | `high_cpu_usage`           |
 
-To turn a pattern on/off send a request similar to the following:
+To turn a pattern on or off, toggle its flag in the Dynatrace Feature Management app.
+Services pick up the change within about 10 seconds.
 
-```sh
-curl -X PUT "http://{IP_ADDRESS}/feature-flag-service/v1/flags/{FLAG_ID}" \
--H  "accept: application/json" \
--d '{"enabled": {VALUE}}'
-```
+> **NOTE:** See [Feature Management setup](docs/feature-management/index.md) for the
+> flags to create and how to give easyTrade its SDK key (`DT_FM_SDK_KEY`). Without an
+> SDK key, turn patterns on at deploy time with `ENABLE_*` environment variables instead,
+> for example `ENABLE_HIGH_CPU_USAGE=true make start`. See
+> [Without Feature Management](docs/feature-management/index.md#without-feature-management).
 
-You can also manage enabled problem patterns via the easyTrade frontend.
+## Feature Management use cases
 
-> **NOTE:** More information on the feature flag service's parameters available in [feature flag service's doc](src/feature-flag-service/README.md).
+Besides problem patterns, easyTrade has features released through Feature Management
+flags, for demoing everyday flag work:
+
+- Trading Signals (`trading_signals`: `off`, `v1`, `v2`) - Buy/Hold/Sell badges on the
+  Instruments page (hit rate in the tooltip). `v1` slows the Instruments page down, `off` rolls
+  it back, and `v2` is the fixed release.
+- Order Limit (`quick_buy_order_limit`: a dollar amount) - quick buys worth more than the
+  value are rejected. A wrong value shows up in the business metrics while the service
+  looks healthy.
+
+See [Feature Management use cases](docs/use-cases/index.md). These flags only work with
+Feature Management: without an SDK key they stay off.
 
 ## EasyTrade on Dynatrace - how to configure
 

@@ -1,4 +1,4 @@
-import { getJson, post, services } from "../http"
+import { ApiError, getJson, post, services } from "../http"
 import { BizEvents } from "../bizEvents"
 import { BuyHandler, HandlerResponse, SellHandler, Transaction } from "./types"
 export * from "./types"
@@ -74,6 +74,13 @@ function mapDirection(direction: string): string {
     return direction.toLowerCase().includes("buy") ? "BUY" : "SELL"
 }
 
+/** The broker explains why it rejected a request (400), for example an exceeded order limit. */
+function rejectionMessage(error: unknown): string | undefined {
+    return error instanceof ApiError && error.status === 400
+        ? error.serverMessage
+        : undefined
+}
+
 export async function quickBuy(
     userId: string,
     instrumentId: string,
@@ -88,7 +95,7 @@ export async function quickBuy(
     } catch (error) {
         console.error("[quickBuy] failed", error)
         BizEvents.buyError(TRANSACTION_ERROR)
-        return { error: TRANSACTION_ERROR }
+        return { error: rejectionMessage(error) ?? TRANSACTION_ERROR }
     }
 }
 

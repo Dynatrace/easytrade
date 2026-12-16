@@ -140,7 +140,7 @@
     min-height: 0;
 }
 
-/* ---- Solo page (public, no sidebar — e.g. /feature-flags, /version) ---- */
+/* ---- Solo page (public, no sidebar — e.g. /version) ---- */
 .page-solo {
     flex: 1;
     overflow-y: auto;
@@ -275,30 +275,6 @@
     font-weight: 600;
     text-transform: uppercase;
     flex-shrink: 0;
-}
-
-/* ---- Flag count badge ---- */
-.flag-badge {
-    position: relative;
-    display: inline-flex;
-}
-
-.flag-count {
-    position: absolute;
-    top: -4px;
-    right: -6px;
-    background-color: var(--danger);
-    color: var(--text-on-accent);
-    border-radius: 50%;
-    font-size: 10px;
-    font-weight: 700;
-    min-width: 16px;
-    height: 16px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0 3px;
-    line-height: 1;
 }
 
 /* ---- Page header ---- */
