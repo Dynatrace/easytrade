@@ -11,7 +11,6 @@ export class ApiError extends Error {
 }
 
 export const services = {
-    featureFlag: () => `${window.location.origin}/feature-flag-service/v1`,
     user: () => `${window.location.origin}/user-service/api`,
     broker: () => `${window.location.origin}/broker-service/v1`,
     pricing: () => `${window.location.origin}/pricing-service/v1`,

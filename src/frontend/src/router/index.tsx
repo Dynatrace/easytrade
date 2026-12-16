@@ -19,10 +19,6 @@ const routes: RouteObject[] = [
                 element: <BaseNavigation />,
             },
             {
-                path: "feature-flags",
-                lazy: lazyPage(() => import("../pages/FeatureFlags")),
-            },
-            {
                 path: "version",
                 lazy: lazyPage(() => import("../pages/Version")),
             },

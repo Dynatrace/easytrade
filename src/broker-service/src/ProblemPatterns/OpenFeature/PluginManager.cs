@@ -1,39 +1,52 @@
-using EasyTrade.BrokerService.Helpers;
 using OpenFeature;
-using System.Collections.Concurrent;
+using OpenFeature.Constant;
 
 namespace EasyTrade.BrokerService.ProblemPatterns.OpenFeature;
 
-public class PluginManager(FeatureProvider provider, IConfiguration config) : IPluginManager
+public class PluginManager(FeatureProvider? provider, ILogger<PluginManager> logger) : IPluginManager
 {
+    // Upper bound on how long startup waits for the first flag configuration.
+    // Until the provider is ready, every flag keeps its code default.
+    private static readonly TimeSpan InitializationTimeout = TimeSpan.FromSeconds(5);
+
     private readonly Api _openFeature = Api.Instance;
     private bool _initialized = false;
-    private readonly ConcurrentDictionary<string, Tuple<bool, DateTime>> _cache = [];
-    private readonly int _cacheDurationS = int.TryParse(
-        config[Constants.FeatureFlagCacheDurationS],
-        out var d
-    )
-        ? d
-        : 60;
 
-    public async Task<bool> GetPluginState(string pluginName, bool defaultValue)
-    {
-        var now = DateTime.UtcNow;
-        if (_cache.TryGetValue(pluginName, out var cached) && cached.Item2 > now)
-        {
-            return cached.Item1;
-        }
-        var value = await _openFeature.GetClient().GetBooleanValueAsync(pluginName, defaultValue);
-        _cache[pluginName] = new(value, now.Add(TimeSpan.FromSeconds(_cacheDurationS)));
-        return value;
-    }
+    public Task<bool> GetPluginState(string pluginName, bool defaultValue) =>
+        _openFeature.GetClient().GetBooleanValueAsync(pluginName, defaultValue);
 
     public async Task InitializeAsync()
     {
-        if (!_initialized)
+        if (_initialized)
         {
-            await _openFeature.SetProviderAsync(provider);
-            _initialized = true;
+            return;
+        }
+        _initialized = true;
+
+        // No provider (invalid Feature Management configuration, already logged): flags keep their code defaults.
+        if (provider is null)
+        {
+            return;
+        }
+
+        var setProvider = _openFeature.SetProviderAsync(provider);
+        var finished = await Task.WhenAny(setProvider, Task.Delay(InitializationTimeout));
+        if (finished != setProvider)
+        {
+            logger.LogWarning(
+                "Feature flag provider not ready after {Timeout}; flags use their code defaults until it is",
+                InitializationTimeout
+            );
+            return;
+        }
+        // A failed initialization doesn't fault SetProviderAsync; it leaves the provider in
+        // the Error state, so check the status rather than the task.
+        if (setProvider.IsFaulted || _openFeature.GetClient().ProviderStatus == ProviderStatus.Error)
+        {
+            logger.LogWarning(
+                setProvider.Exception,
+                "Feature flag provider failed to initialize; flags use their code defaults until it recovers"
+            );
         }
     }
 }

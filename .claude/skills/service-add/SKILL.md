@@ -44,14 +44,13 @@ Add a service block. Copy the anchor pattern from an existing service:
     ports:
       - "<host-port>:8080"
     environment:
-      <<: *feature-flag-service-env   # if service uses feature flags
+      DT_FM_SDK_KEY: ${DT_FM_SDK_KEY:-}   # if service reads feature flags (Dynatrace Feature Management)
       # Stack-specific connection string (pick one):
       JAVA_CONNECTION_STRING: *java-connection-string
       DOTNET_CONNECTION_STRING: *dotnet-connection-string
       GO_CONNECTION_STRING: *go-connection-string
     depends_on:
       - db
-      - feature-flag-service          # if applicable
 ```
 
 Do NOT modify `compose.yaml` (registry images) — only `compose.dev.yaml`.

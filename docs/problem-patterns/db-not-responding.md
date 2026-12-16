@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `db_not_responding` |
-| Default | off (`ENABLE_DB_NOT_RESPONDING`) |
+| Default | off |
 | Blast radius | Trade creation only |
 | Time to a detected problem | ~20 minutes |
 
@@ -19,7 +19,7 @@ keeps working normally. The failure is a genuine database error, not a simulated
 sequenceDiagram
     participant U as Frontend / loadgen
     participant B as broker-service
-    participant F as feature-flag-service
+    participant F as Dynatrace FM provider<br/>(in-process)
     participant A as db-adapter
     participant D as Database
 

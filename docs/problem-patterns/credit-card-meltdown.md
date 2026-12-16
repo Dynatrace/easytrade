@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `credit_card_meltdown` |
-| Default | off (`ENABLE_CREDIT_CARD_MELTDOWN`) |
+| Default | off |
 | Blast radius | `GET /{accountId}/status/latest` on `credit-card-order-service` |
 | Time to visible effect | Immediate |
 
@@ -22,7 +22,7 @@ a stalled process.
 sequenceDiagram
     participant U as Frontend
     participant C as credit-card-order-service
-    participant F as feature-flag-service
+    participant F as Dynatrace FM provider<br/>(in-process)
 
     U->>C: GET /{accountId}/status/latest
     C->>F: is credit_card_meltdown enabled?

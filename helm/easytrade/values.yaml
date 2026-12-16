@@ -15,6 +15,25 @@ global:
     name: TradeManagement
     # supports: ["mssql", "postgres"]
     type: mssql
+  featureManagement:
+    # Dynatrace Feature Management SDK key. When set, Feature Management controls the
+    # problem patterns and global.featureFlags is ignored. Leave empty to use
+    # global.featureFlags instead. Ignored when existingSecret.name is set.
+    sdkKey: ""
+    # Set name to source the SDK key from an existing Kubernetes Secret instead.
+    existingSecret:
+      name: ""
+      key: "sdkKey"
+  # Problem patterns to turn on at deploy time when no Feature Management SDK key is set.
+  # Passed to the flag-reading services as ENABLE_* environment variables.
+  featureFlags:
+    dbNotResponding: false
+    ergoAggregatorSlowdown: false
+    factoryCrisis: false
+    highCpuUsage: false
+    creditCardMeltdown: false
+    creditCardMemoryLeak: false
+    creditCardValidation: false
 
   # Global labels to be added to all resources
   labels: {}
@@ -23,6 +42,10 @@ global:
 
 background-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   livenessProbe:
     httpGet:
       path: /livez
@@ -45,11 +68,17 @@ background-service:
         resources: ["deployments", "replicasets"]
         verbs: ["get", "list", "watch", "create", "delete", "patch", "update"]
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     OFFER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-offer-service:8080"
     CREDIT_CARD_ORDER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-credit-card-order-service:8080"
     THIRD_PARTY_DELAY: "500"
     THIRD_PARTY_RATE: "900"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     POD_NAMESPACE: "{{ .Release.Namespace }}"
     HIGH_CPU_USAGE_BROKER_SERVICE_CPU_LIMIT: "300m"
     HIGH_CPU_USAGE_BROKER_SERVICE_NAME: "{{ .Release.Name }}-broker-service"
@@ -68,9 +97,19 @@ background-service:
 
 broker-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     PRICING_SERVICE_ADDRESS: "http://{{ .Release.Name }}-pricing-service:8080"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
   livenessProbe:
     httpGet:
@@ -101,7 +140,18 @@ broker-service:
 
 credit-card-order-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     THIRD_PARTY_SERVICE_ADDRESS: "http://{{ .Release.Name }}-background-service:8080"
     WORK_DELAY: "300"
     WORK_RATE: "900"
@@ -115,7 +165,6 @@ credit-card-order-service:
     # Short-lived garbage allocated alongside the leak, so the JVM collects
     # several times a minute like a busy service. Set to 0 for an idle pod.
     MEMORY_LEAK_CHURN_MB_PER_MINUTE: "600"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
   livenessProbe:
     httpGet:
@@ -253,31 +302,6 @@ db-adapter:
     enabled: true
     port: 50051
 
-feature-flag-service:
-  enabled: true
-  livenessProbe:
-    httpGet:
-      path: /livez
-      port: http
-    initialDelaySeconds: 15
-    periodSeconds: 10
-  readinessProbe:
-    httpGet:
-      path: /readyz
-      port: http
-    initialDelaySeconds: 5
-    periodSeconds: 5
-  resources:
-    requests:
-      cpu: 30m
-      memory: 600Mi
-    limits:
-      cpu: 200m
-      memory: 600Mi
-  service:
-    enabled: true
-    port: 8080
-
 frontend:
   enabled: true
   livenessProbe:
@@ -314,7 +338,6 @@ reverse-proxy:
     FRONTEND_REVERSE_PROXY_PORT: "8080"
     BROKER_SERVICE_URL: "http://{{ .Release.Name }}-broker-service:8080"
     CREDIT_CARD_ORDER_SERVICE_URL: "http://{{ .Release.Name }}-credit-card-order-service:8080"
-    FEATURE_FLAG_SERVICE_URL: "http://{{ .Release.Name }}-feature-flag-service:8080"
     FRONTEND_URL: "http://{{ .Release.Name }}-frontend:3000"
     OFFER_SERVICE_URL: "http://{{ .Release.Name }}-offer-service:8080"
     PRICING_SERVICE_URL: "http://{{ .Release.Name }}-pricing-service:8080"
@@ -379,10 +402,20 @@ loadgen:
 
 offer-service:
   enabled: true
+  envFromSecret:
+    DT_FM_SDK_KEY:
+      name: '{{ include "easytrade.featureManagementSecretName" . }}'
+      key: '{{ include "easytrade.featureManagementSecretKey" . }}'
   env:
+    ENABLE_DB_NOT_RESPONDING: "{{ .Values.global.featureFlags.dbNotResponding }}"
+    ENABLE_ERGO_AGGREGATOR_SLOWDOWN: "{{ .Values.global.featureFlags.ergoAggregatorSlowdown }}"
+    ENABLE_FACTORY_CRISIS: "{{ .Values.global.featureFlags.factoryCrisis }}"
+    ENABLE_HIGH_CPU_USAGE: "{{ .Values.global.featureFlags.highCpuUsage }}"
+    ENABLE_CREDIT_CARD_MELTDOWN: "{{ .Values.global.featureFlags.creditCardMeltdown }}"
+    ENABLE_CREDIT_CARD_MEMORY_LEAK: "{{ .Values.global.featureFlags.creditCardMemoryLeak }}"
+    ENABLE_CREDIT_CARD_VALIDATION: "{{ .Values.global.featureFlags.creditCardValidation }}"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
     USER_SERVICE_ADDRESS: "http://{{ .Release.Name }}-user-service:8080"
-    FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
   livenessProbe:
     httpGet:
       path: /livez

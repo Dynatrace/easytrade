@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `factory_crisis` |
-| Default | off (`ENABLE_FACTORY_CRISIS`) |
+| Default | off |
 | Blast radius | Credit-card manufacture, for every pending order |
 | Time to visible effect | One `thirdparty` tick (`THIRD_PARTY_RATE`, 10 s in compose) |
 
@@ -22,7 +22,7 @@ sequenceDiagram
     participant U as User
     participant C as credit-card-order-service
     participant B as background-service<br/>(thirdparty runner)
-    participant F as feature-flag-service
+    participant F as Dynatrace FM provider<br/>(in-process)
 
     U->>C: POST order
     C->>B: POST /v1/manufacturer

@@ -18,7 +18,10 @@
         "ASPNETCORE_ENVIRONMENT": "Development",
         "DB_ADAPTER_ADDRESS": "localhost:50051",
         "PRICING_SERVICE_ADDRESS": "http://localhost:8083",
-        "FEATURE_FLAG_SERVICE_ADDRESS": "http://localhost:8094"
+        "DT_FM_SDK_KEY": "",
+        "ENABLE_DB_NOT_RESPONDING": "false",
+        "ENABLE_HIGH_CPU_USAGE": "false",
+        "ENABLE_CREDIT_CARD_VALIDATION": "false"
       }
     }
   }
