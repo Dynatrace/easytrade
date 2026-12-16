@@ -22,12 +22,25 @@ export class ApiError extends Error {
     }
 }
 
+/** True for application/json and any +json type, such as ASP.NET's application/problem+json. */
+function hasJsonBody(response: Response): boolean {
+    const type = (response.headers.get("Content-Type") ?? "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase()
+    return type === "application/json" || type.endsWith("+json")
+}
+
 async function readErrorBody(response: Response): Promise<unknown> {
+    // Not every error has a JSON body (a proxy error page, an empty 404), and that
+    // is normal: only a response that says it is JSON is read.
+    if (!hasJsonBody(response)) {
+        return undefined
+    }
     try {
         return await response.json()
     } catch (error) {
-        // Not every error has a JSON body (a proxy error page, for example).
-        console.warn("Error response has no JSON body", error)
+        console.warn("Error response says it is JSON but isn't", error)
         return undefined
     }
 }
