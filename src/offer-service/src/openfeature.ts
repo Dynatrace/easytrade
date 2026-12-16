@@ -48,10 +48,12 @@ export function createFeatureManagementProvider(
         })
     } catch (error) {
         // A malformed key or origin must not stop the service from starting.
+        // Two calls: the log format prints an error's stack instead of the message
+        // passed with it, so the context would be lost in a single call.
         logger.error(
-            `Invalid Feature Management configuration (${SDK_KEY_ENV} or origin); feature flags use their code defaults (all problem patterns off)`,
-            error
+            `Invalid Feature Management configuration (${SDK_KEY_ENV} or origin); feature flags use their code defaults (all problem patterns off)`
         )
+        logger.error(error)
         return undefined
     }
 }
