@@ -31,8 +31,8 @@ public final class FeatureManagementProvider {
         Map<String, Boolean> envFlags = EnvironmentFlags.read(env);
         String enabled = EnvironmentFlags.enabledVariables(envFlags);
 
-        String sdkKey = env.apply(SDK_KEY);
-        if (isBlank(sdkKey)) {
+        String sdkKey = nullIfBlank(env.apply(SDK_KEY));
+        if (sdkKey == null) {
             logger.info("{} not set; feature flags come from ENABLE_* environment variables (enabled: {})",
                     SDK_KEY, enabled.isEmpty() ? "none" : enabled);
             return EnvironmentFlags.createProvider(envFlags);
@@ -44,12 +44,12 @@ public final class FeatureManagementProvider {
 
         try {
             DynatraceProviderOptions.Builder options = DynatraceProviderOptions.builder();
-            String configOrigin = env.apply(CONFIG_ORIGIN);
-            if (!isBlank(configOrigin)) {
+            String configOrigin = nullIfBlank(env.apply(CONFIG_ORIGIN));
+            if (configOrigin != null) {
                 options.configOrigin(configOrigin);
             }
-            String metricsOrigin = env.apply(METRICS_ORIGIN);
-            if (!isBlank(metricsOrigin)) {
+            String metricsOrigin = nullIfBlank(env.apply(METRICS_ORIGIN));
+            if (metricsOrigin != null) {
                 options.metricsOrigin(metricsOrigin);
             }
             return new DynatraceProvider(sdkKey, options.build());
@@ -61,7 +61,9 @@ public final class FeatureManagementProvider {
         }
     }
 
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
+    // Trimmed here rather than relying on the provider to do it: a key pasted into a
+    // secret often ends in a newline.
+    private static String nullIfBlank(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }

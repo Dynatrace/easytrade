@@ -24,8 +24,8 @@ public static class FeatureManagementProvider
         var envFlags = EnvironmentFlags.Read(config, logger);
         var enabled = string.Join(", ", EnvironmentFlags.EnabledVariables(envFlags));
 
-        var sdkKey = config[Constants.FeatureManagementSdkKey];
-        if (string.IsNullOrWhiteSpace(sdkKey))
+        var sdkKey = NullIfBlank(config[Constants.FeatureManagementSdkKey]);
+        if (sdkKey is null)
         {
             var enabledOrNone = enabled.Length > 0 ? enabled : "none";
             logger.LogInformation(
@@ -69,6 +69,8 @@ public static class FeatureManagementProvider
         }
     }
 
+    // Trimmed here rather than relying on the provider to do it: a key pasted into a
+    // secret often ends in a newline.
     private static string? NullIfBlank(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value;
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
