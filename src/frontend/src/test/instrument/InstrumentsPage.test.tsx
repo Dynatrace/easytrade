@@ -1,6 +1,11 @@
 import "@testing-library/jest-dom/vitest"
 import { act, render, screen, waitFor } from "@testing-library/react"
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import {
+    focusManager,
+    onlineManager,
+    QueryClient,
+    QueryClientProvider,
+} from "@tanstack/react-query"
 import { MemoryRouter } from "react-router"
 import { FormatterWrapper, UserContextWrapper } from "../providers"
 import InstrumentsPage from "../../pages/protected/Instruments"
@@ -89,6 +94,41 @@ describe("InstrumentsPage", () => {
 
         expect(await screen.findByText("Instruments")).toBeInTheDocument()
         expect(screen.queryByText("Buy")).not.toBeInTheDocument()
+    })
+
+    describe("when the browser comes back", () => {
+        afterEach(() => {
+            focusManager.setFocused(undefined)
+            onlineManager.setOnline(true)
+        })
+
+        test("doesn't reload the signals when the window regains focus", async () => {
+            vi.mocked(getTradingSignals).mockResolvedValue([])
+            renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => {
+                focusManager.setFocused(false)
+                focusManager.setFocused(true)
+            })
+            await act(() => Promise.resolve())
+
+            expect(getTradingSignals).toHaveBeenCalledTimes(1)
+        })
+
+        test("doesn't reload the signals when the network reconnects", async () => {
+            vi.mocked(getTradingSignals).mockResolvedValue([])
+            renderPage()
+            await screen.findByText("Instruments")
+
+            act(() => {
+                onlineManager.setOnline(false)
+                onlineManager.setOnline(true)
+            })
+            await act(() => Promise.resolve())
+
+            expect(getTradingSignals).toHaveBeenCalledTimes(1)
+        })
     })
 
     describe("when a flag changes in Feature Management", () => {
