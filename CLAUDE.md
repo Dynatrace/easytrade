@@ -134,6 +134,10 @@ make k8s-install          # install/upgrade from the local chart in helm/easytra
 make k8s-install-remote   # install/upgrade from the published OCI chart
 make k8s-uninstall
 ```
+Add `values=helm/easytrade/values-postgres.yaml` to either install target to run on Postgres.
+On Apple Silicon (e.g. Rancher Desktop) the published images are amd64-only and run under QEMU,
+where MSSQL segfaults on startup; use the Postgres values file there, or enable Rosetta.
+The service is `easytrade-reverse-proxy` on port **8080** (not 80): `kubectl port-forward -n easytrade svc/easytrade-reverse-proxy 8080:8080`.
 
 Underlying commands:
 ```bash

@@ -26,6 +26,14 @@ HELM_NAMESPACE ?= easytrade
 HELM_CHART     ?= helm/easytrade
 HELM_CHART_OCI ?= oci://europe-docker.pkg.dev/dynatrace-demoability/helm/easytrade
 
+# Optional extra values file(s) for the k8s-install targets, e.g.
+#   make k8s-install values=helm/easytrade/values-postgres.yaml
+# Accept `values=` or `VALUES=`; a quoted, space-separated list is applied in order.
+ifdef VALUES
+values := $(VALUES)
+endif
+HELM_VALUES_ARGS = $(foreach f,$(values),-f $(f))
+
 # Accept `services=` or `SERVICES=`. Empty means "all services".
 ifdef SERVICES
 services := $(SERVICES)
@@ -107,14 +115,14 @@ clean: ## Stop the stack and delete its volumes and locally built images
 ##@ Kubernetes (Helm)
 
 .PHONY: k8s-install
-k8s-install: ## Install or upgrade the deployment from the local chart
+k8s-install: ## Install or upgrade from the local chart (optional values=FILE)
 	helm upgrade --install $(HELM_RELEASE) $(HELM_CHART) \
-		--namespace $(HELM_NAMESPACE) --create-namespace
+		--namespace $(HELM_NAMESPACE) --create-namespace $(HELM_VALUES_ARGS)
 
 .PHONY: k8s-install-remote
-k8s-install-remote: ## Install or upgrade from the published chart in the registry
+k8s-install-remote: ## Install or upgrade from the published chart (optional values=FILE)
 	helm upgrade --install $(HELM_RELEASE) $(HELM_CHART_OCI) \
-		--namespace $(HELM_NAMESPACE) --create-namespace
+		--namespace $(HELM_NAMESPACE) --create-namespace $(HELM_VALUES_ARGS)
 
 .PHONY: k8s-uninstall
 k8s-uninstall: ## Uninstall the deployment
