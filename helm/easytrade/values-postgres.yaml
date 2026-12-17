@@ -1,0 +1,20 @@
+# Run EasyTrade on Postgres instead of the default MSSQL.
+#
+#   make k8s-install values=helm/easytrade/values-postgres.yaml
+#   helm upgrade --install easytrade helm/easytrade -n easytrade -f helm/easytrade/values-postgres.yaml
+#
+# Use it where SQL Server can't run, e.g. Apple Silicon clusters (Rancher Desktop,
+# Docker Desktop, kind) that run the amd64 images under QEMU: sqlservr segfaults there.
+#
+# The three settings must move together: global.database.type only picks the
+# connection string, it does not enable the matching database workload.
+
+global:
+  database:
+    type: postgres
+
+db-mssql:
+  enabled: false
+
+db-postgres:
+  enabled: true

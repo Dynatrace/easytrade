@@ -44,6 +44,15 @@ The following table lists the configurable global parameters and their default v
 > workload - keep it in sync with `db-mssql.enabled` / `db-postgres.enabled` yourself.
 > Any value other than `mssql` or `postgres` fails the render.
 
+To run on Postgres, use the bundled `values-postgres.yaml`, which sets all three together
+(needed on Apple Silicon clusters, where SQL Server crashes under QEMU emulation):
+
+```bash
+helm upgrade --install easytrade helm/easytrade -n easytrade --create-namespace \
+  -f helm/easytrade/values-postgres.yaml
+# or: make k8s-install values=helm/easytrade/values-postgres.yaml
+```
+
 ### Service Configuration
 
 Each service can be configured individually. All services share the same configuration structure:
