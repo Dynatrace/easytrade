@@ -50,7 +50,7 @@ help: ## Show this help
 		/^[a-zA-Z0-9_-]+:.*##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 }' \
 		$(MAKEFILE_LIST)
 	@echo ""
-	@echo "Narrow any compose target with service=<name> (or a quoted list)."
+	@echo "Narrow any compose target with services=<name> (or a quoted list)."
 	@echo ""
 
 ##@ Build
@@ -91,12 +91,12 @@ stop: ## Stop the stack and remove its containers
 	$(DOCKER_COMPOSE_CMD) -f $(COMPOSE_DEV_FILE) down --remove-orphans
 
 .PHONY: restart
-restart: ## Recreate one service without rebuilding it (service= required)
+restart: ## Recreate one service without rebuilding it (services= required)
 	$(require_service)
 	$(DOCKER_COMPOSE_CMD) -f $(COMPOSE_DEV_FILE) up --detach --force-recreate $(services)
 
 .PHONY: redeploy
-redeploy: ## Rebuild and recreate one service after a code change (service= required)
+redeploy: ## Rebuild and recreate one service after a code change (services= required)
 	$(require_service)
 	$(DOCKER_COMPOSE_CMD) -f $(COMPOSE_DEV_FILE) up --detach --build --force-recreate $(services)
 
@@ -142,7 +142,7 @@ install-proto-tools: ## Install what generate-proto needs: protoc (via apt if mi
 
 .PHONY: generate-proto
 generate-proto: ## Generate code from protobuf definitions (runs each equipped service's generate-proto.sh)
-	@dirs="$(if $(service),$(service),$(PROTO_SERVICE_DIRS))"; \
+	@dirs="$(if $(services),$(services),$(PROTO_SERVICE_DIRS))"; \
 	if [ -z "$$dirs" ]; then \
 		echo "No generate-proto.sh scripts found under src/*/generate-proto.sh."; \
 		exit 0; \

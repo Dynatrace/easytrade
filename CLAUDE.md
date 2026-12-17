@@ -44,13 +44,25 @@ go test ./...
 go test ./path/to/pkg -run TestName
 ```
 
+**Generated gRPC code is not committed.** Services that talk to `db-adapter`
+(`background-service`, `db-adapter`, `pricing-service`, `user-service`, `offer-service`)
+each have a `generate-proto.sh` that compiles `src/proto/*.proto` into a local `proto/` dir.
+Run it before building outside Docker, and again after editing any `.proto`:
+```bash
+make install-proto-tools   # one-time: protoc + Go plugins + npm deps
+make generate-proto        # all services; generate-proto.sh in one service dir for just that one
+```
+`offer-service`'s `npm run build` already runs codegen.
+
 **TypeScript/Node.js (run from service directory):**
 ```bash
 npm install
-npm run build   # tsc / vite build
-npm test        # vitest (frontend) or jest
-npm run lint    # eslint
+npm run build              # tsc / vite build
+npm run lint               # eslint (all three)
+npx vitest --run           # frontend only; `npm test` starts vitest in watch mode
+npx vitest --run -t "name" # single frontend test
 ```
+`loadgen` and `offer-service` have no test suite.
 
 **C# / .NET:**
 ```bash
@@ -70,6 +82,7 @@ make start services="frontend reverse-proxy background-service"   # subset
 make build [services=NAME]                          # rebuild images; omit services= to build all
 make redeploy services=NAME                         # rebuild + recreate one service after a code change
 make stop
+make clean                                          # stop + delete volumes (resets the DB) and local images
 ```
 
 Every compose target takes an optional `services=` (a single name or a quoted,
@@ -83,13 +96,13 @@ docker compose up          # uses pre-built images from registry (compose.yaml)
 ```
 `make start-remote` is the Makefile equivalent of the second form.
 
-App available at `http://localhost`. Dev credentials: `james_norton/pass_james_123`.
+App available at `http://localhost`. Dev credentials: `james_norton/pass_james_123` or `demouser/demopass`. Each service has a `<service>.http` file in its directory with sample requests (used by the `local-dev-and-smoke-test` skill).
 
 Frontend dev server runs on port 3000 (`npm run dev` in `src/frontend/`). API calls go through nginx in production; in dev mode they must be routed manually or via the full compose stack.
 
 ## Dependency management & vulnerability fixes
 
-All Java services share the same `build.gradle` structure. Transitive dep bumps go in a marked block:
+`credit-card-order-service` is currently the only Java service. Transitive dep bumps go in a marked block in its `build.gradle`:
 ```groovy
 // -- not direct dependencies but need bumps to patch vulns
 // -- can be removed once the parent packages upgrade
