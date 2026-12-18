@@ -74,8 +74,8 @@ instead of carrying on in a broken state, so Kubernetes restarts it.
 | `-XX:MaxRAMPercentage=50` in `JAVA_TOOL_OPTIONS` | `credit-card-order-service` env | set | Caps the heap at half the memory limit |
 | `-XX:+ExitOnOutOfMemoryError` in `JAVA_TOOL_OPTIONS` | `credit-card-order-service` env | set | Exits on `OutOfMemoryError`, so Kubernetes restarts the service |
 | `resources.limits.memory` | Helm values | `650Mi` | The memory limit the heap size is derived from |
-| `livenessProbe` | Helm values | none | The service has no liveness probe. With a full heap the JVM spends its time in garbage collection and stops answering in time, so a probe would restart the container before the `OutOfMemoryError`. Only the out-of-memory exit restarts it |
-| `readinessProbe.timeoutSeconds`, `readinessProbe.failureThreshold` | Helm values | `5`, `30` | Loose enough that the pod stays in the service while the heap fills up |
+| `livenessProbe.timeoutSeconds`, `livenessProbe.failureThreshold` | Helm values | `5`, `30` | With a nearly full heap the JVM spends its time in garbage collection and answers `/livez` slowly, for about 100 seconds before the `OutOfMemoryError` or longer. The probe fails only after 5 minutes (30 failures every 10 seconds), so the out-of-memory exit restarts the container, not the probe |
+| `readinessProbe.timeoutSeconds`, `readinessProbe.failureThreshold` | Helm values | `5`, `60` | Same 5 minutes, so the pod stays in the service while the heap fills up |
 
 `compose.dev.yaml` sets the same JVM options and a `650m` memory limit, so the pattern
 behaves the same locally.

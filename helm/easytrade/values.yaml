@@ -117,6 +117,14 @@ credit-card-order-service:
     MEMORY_LEAK_CHURN_MB_PER_MINUTE: "600"
     FEATURE_FLAG_SERVICE_ADDRESS: "http://{{ .Release.Name }}-feature-flag-service:8080"
     DB_ADAPTER_ADDRESS: "{{ .Release.Name }}-db-adapter:50051"
+  livenessProbe:
+    httpGet:
+      path: /livez
+      port: http
+    initialDelaySeconds: 0
+    timeoutSeconds: 5
+    periodSeconds: 10
+    failureThreshold: 30
   readinessProbe:
     httpGet:
       path: /readyz
@@ -124,7 +132,7 @@ credit-card-order-service:
     initialDelaySeconds: 5
     timeoutSeconds: 5
     periodSeconds: 5
-    failureThreshold: 30
+    failureThreshold: 60
   resources:
     requests:
       cpu: 20m
