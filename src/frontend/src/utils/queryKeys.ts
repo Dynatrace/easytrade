@@ -23,6 +23,11 @@ export const instrumentKeys = {
         ["instruments", accountId ?? "anonymous"] as const,
 }
 
+export const signalKeys = {
+    all: ["signals"] as const,
+    byUser: (accountId: string) => ["signals", accountId] as const,
+}
+
 export const priceKeys = {
     all: ["prices"] as const,
     byInstrument: (instrumentId: string) =>
@@ -68,6 +73,7 @@ export async function invalidateCreditCardStatus(client: QueryClient) {
 export function invalidateOnLogout(client: QueryClient) {
     client.removeQueries({ queryKey: transactionKeys.all })
     client.removeQueries({ queryKey: instrumentKeys.all })
+    client.removeQueries({ queryKey: signalKeys.all })
     client.removeQueries({ queryKey: userKeys.current })
     client.removeQueries({ queryKey: balanceKeys.current })
     client.removeQueries({ queryKey: creditCardKeys.all })

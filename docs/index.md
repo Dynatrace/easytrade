@@ -11,6 +11,7 @@ traffic on demand** through a set of reversible problem patterns.
 | ------------------------------------------------------------- | --------------------------------------------- |
 | Understand the failure scenarios EasyTrade can simulate       | [Problem patterns](problem-patterns/index.md) |
 | Set up the flags that turn problem patterns on and off        | [Feature Management setup](feature-management/index.md) |
+| Demo a feature release, rollback, and fix with feature flags  | [Feature Management use cases](use-cases/index.md) |
 | Know what each service is written in and how it fits together | [Technology stack](technology-stack/index.md) |
 
 ## The application in one paragraph

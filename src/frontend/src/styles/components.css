@@ -292,6 +292,7 @@ select {
 }
 
 .instrument-card a {
+    position: relative;
     display: flex;
     flex-direction: column;
     padding: var(--space-5);
@@ -331,6 +332,16 @@ select {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Trading signal (Buy/Hold/Sell) in the card's top-right corner */
+.signal {
+    position: absolute;
+    top: var(--space-5);
+    right: var(--space-5);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
 }
 
 /* Price + % on one row */

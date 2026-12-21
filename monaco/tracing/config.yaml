@@ -1,0 +1,12 @@
+configs:
+  # Keeps the Instruments page's flag-change stream (one 5 min connection per page visit) out
+  # of tracing and the service metrics. See docs/use-cases/trading-signals.md.
+  - id: ignore-flag-stream
+    config:
+      name: Ignore the feature flag event stream
+      template: ignore-flag-stream.json
+      skip: false
+    type:
+      settings:
+        schema: builtin:url-based-sampling
+        scope: environment

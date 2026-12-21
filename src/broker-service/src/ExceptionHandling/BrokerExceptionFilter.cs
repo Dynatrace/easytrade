@@ -21,6 +21,7 @@ public class BrokerExceptionFilter(ILogger<BrokerExceptionFilter> logger) : IExc
             NotEnoughMoneyException
             or NotEnoughAssetsException
             or NegativeAmountException
+            or OrderLimitExceededException
                 => StatusCodes.Status400BadRequest,
             DbException => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status500InternalServerError,
@@ -37,7 +38,9 @@ public class BrokerExceptionFilter(ILogger<BrokerExceptionFilter> logger) : IExc
             return;
         }
 
-        var response = new ErrorResponse(statusCode, context.Exception.Message);
+        ErrorResponse response = context.Exception is OrderLimitExceededException limit
+            ? new OrderLimitErrorResponse(statusCode, message, limit.OrderValue, limit.OrderLimit)
+            : new ErrorResponse(statusCode, message);
         context.Result = new ObjectResult(response) { StatusCode = statusCode };
         context.ExceptionHandled = true;
 
