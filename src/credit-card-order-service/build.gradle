@@ -16,6 +16,10 @@ repositories {
     mavenCentral()
 }
 
+// Patches CVE-2026-135902 and CVE-2026-95517 in tomcat-embed-core (DREL-8809, DREL-8810)
+// -- can be removed once Spring Boot ships Tomcat >= 11.0.30
+ext['tomcat.version'] = '11.0.30'
+
 dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter-api:6.1.3'
     testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:6.1.3'
