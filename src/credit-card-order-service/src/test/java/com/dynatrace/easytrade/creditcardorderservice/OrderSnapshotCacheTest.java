@@ -83,7 +83,7 @@ public class OrderSnapshotCacheTest {
     @Test
     void recalculate_flagServiceUnavailable_doesNotThrow() {
         Mockito.when(client.getBooleanValue(eq(OrderSnapshotCache.FLAG_ID), anyBoolean()))
-                .thenThrow(new RuntimeException("feature-flag-service unreachable"));
+                .thenThrow(new RuntimeException("flag provider unreachable"));
 
         cache.recalculate();
 
@@ -93,7 +93,7 @@ public class OrderSnapshotCacheTest {
     @Test
     void refresh_flagServiceUnavailable_doesNotThrow() {
         Mockito.when(client.getBooleanValue(eq(OrderSnapshotCache.FLAG_ID), anyBoolean()))
-                .thenThrow(new RuntimeException("feature-flag-service unreachable"));
+                .thenThrow(new RuntimeException("flag provider unreachable"));
 
         cache.refresh();
 

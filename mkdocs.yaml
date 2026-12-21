@@ -5,6 +5,7 @@ docs_dir: docs
 
 nav:
   - Overview: index.md
+  - Feature Management setup: feature-management/index.md
   - Problem patterns:
       - How they work: problem-patterns/index.md
       - DbNotResponding: problem-patterns/db-not-responding.md

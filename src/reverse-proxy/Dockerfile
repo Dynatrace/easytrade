@@ -13,7 +13,6 @@ ENV BROKER_SERVICE_URL=http://broker-service:8080 \
     OFFER_SERVICE_URL=http://offer-service:8080 \
     CREDIT_CARD_ORDER_SERVICE_URL=http://credit-card-order-service:8080 \
     BACKGROUND_SERVICE_URL=http://background-service:8080 \
-    FEATURE_FLAG_SERVICE_URL=http://feature-flag-service:8080 \
     FRONTEND_URL=http://frontend:3000/ \
     FRONTEND_REVERSE_PROXY_PORT=80
 

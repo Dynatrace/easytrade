@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `credit_card_memory_leak` |
-| Default | off (`ENABLE_CREDIT_CARD_MEMORY_LEAK`) |
+| Default | off |
 | Blast radius | The `credit-card-order-service` container |
 | Time to visible effect | Heap growth within a minute; first out-of-memory restart after about an hour at the default rate |
 
@@ -27,7 +27,7 @@ so finding the cause takes memory profiling.
 ```mermaid
 sequenceDiagram
     participant T as OrderSnapshotCache tick (every 15 s)
-    participant F as feature-flag-service
+    participant F as Dynatrace FM provider<br/>(in-process)
     participant H as JVM heap
     participant K as Kubernetes
 

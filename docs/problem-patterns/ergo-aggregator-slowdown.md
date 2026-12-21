@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Flag ID | `ergo_aggregator_slowdown` |
-| Default | off (`ENABLE_ERGO_AGGREGATOR_SLOWDOWN`) |
+| Default | off |
 | Blast radius | 2 of 5 simulated trading platforms |
 | Time to visible effect | ~150 seconds of slowdown, then a 15-minute traffic drop |
 
@@ -19,7 +19,7 @@ shows up as a traffic drop rather than as errors.
 sequenceDiagram
     participant Agg as background-service<br/>aggregator (5 platforms)
     participant O as offerservice
-    participant F as feature-flag-service
+    participant F as Dynatrace FM provider<br/>(in-process)
 
     loop every 3s per platform
         Agg->>O: GET /api/offers/{platform}
