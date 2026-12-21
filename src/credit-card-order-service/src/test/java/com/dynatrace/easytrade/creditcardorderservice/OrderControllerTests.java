@@ -2,6 +2,7 @@ package com.dynatrace.easytrade.creditcardorderservice;
 
 import com.dynatrace.easytrade.creditcardorderservice.models.*;
 
+import dev.openfeature.sdk.Client;
 import dev.openfeature.sdk.OpenFeatureAPI;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,6 +41,18 @@ public class OrderControllerTests {
         var body = response.getBody();
         assertNotNull(body, "Expected response body to not be null");
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR.value(), body.statusCode());
+    }
+
+    @Test
+    void getLatestStatus_accountWithoutOrder_returnsOkWithoutResults() {
+        Mockito.when(openFeatureAPI.getClient()).thenReturn(Mockito.mock(Client.class));
+        Mockito.when(dbAdapterClient.getLastOrderStatusByAccountId(GUID)).thenReturn(Optional.empty());
+
+        OrderController controller = new OrderController(dbAdapterClient, openFeatureAPI);
+        ResponseEntity<StandardResponse> response = controller.getLatestStatus(GUID);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(response.getBody().results());
     }
 
     @Test

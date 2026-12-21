@@ -63,7 +63,14 @@ func (s *CreditCardOrderServer) GetLastOrderStatusByAccountId(ctx context.Contex
 	if err := validateUUID(req.AccountId); err != nil {
 		return nil, err
 	}
-	return fetchOrNotFound(s.repo.GetLastStatusByAccountID(ctx, req.AccountId))
+	status, err := s.repo.GetLastStatusByAccountID(ctx, req.AccountId)
+	if errors.Is(err, repository.ErrNotFound) {
+		return &pb.CreditCardOrderStatusMessage{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return status, nil
 }
 
 func (s *CreditCardOrderServer) GetLastOrderStatusByOrderId(ctx context.Context, req *pb.GetLastOrderStatusByOrderIdRequest) (*pb.CreditCardOrderStatusMessage, error) {
