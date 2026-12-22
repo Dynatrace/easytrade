@@ -26,6 +26,14 @@ HELM_NAMESPACE ?= easytrade
 HELM_CHART     ?= helm/easytrade
 HELM_CHART_OCI ?= oci://europe-docker.pkg.dev/dynatrace-demoability/helm/easytrade
 
+# Optional extra values file(s) for the k8s-install targets, e.g.
+#   make k8s-install values=helm/easytrade/values-postgres.yaml
+# Accept `values=` or `VALUES=`; a quoted, space-separated list is applied in order.
+ifdef VALUES
+values := $(VALUES)
+endif
+HELM_VALUES_ARGS = $(foreach f,$(values),-f $(f))
+
 # Accept `services=` or `SERVICES=`. Empty means "all services".
 ifdef SERVICES
 services := $(SERVICES)
@@ -50,7 +58,7 @@ help: ## Show this help
 		/^[a-zA-Z0-9_-]+:.*##/ { printf "  \033[36m%-20s\033[0m %s\n", $$1, $$2 }' \
 		$(MAKEFILE_LIST)
 	@echo ""
-	@echo "Narrow any compose target with service=<name> (or a quoted list)."
+	@echo "Narrow any compose target with services=<name> (or a quoted list)."
 	@echo ""
 
 ##@ Build
@@ -91,12 +99,12 @@ stop: ## Stop the stack and remove its containers
 	$(DOCKER_COMPOSE_CMD) -f $(COMPOSE_DEV_FILE) down --remove-orphans
 
 .PHONY: restart
-restart: ## Recreate one service without rebuilding it (service= required)
+restart: ## Recreate one service without rebuilding it (services= required)
 	$(require_service)
 	$(DOCKER_COMPOSE_CMD) -f $(COMPOSE_DEV_FILE) up --detach --force-recreate $(services)
 
 .PHONY: redeploy
-redeploy: ## Rebuild and recreate one service after a code change (service= required)
+redeploy: ## Rebuild and recreate one service after a code change (services= required)
 	$(require_service)
 	$(DOCKER_COMPOSE_CMD) -f $(COMPOSE_DEV_FILE) up --detach --build --force-recreate $(services)
 
@@ -107,14 +115,14 @@ clean: ## Stop the stack and delete its volumes and locally built images
 ##@ Kubernetes (Helm)
 
 .PHONY: k8s-install
-k8s-install: ## Install or upgrade the deployment from the local chart
+k8s-install: ## Install or upgrade from the local chart (optional values=FILE)
 	helm upgrade --install $(HELM_RELEASE) $(HELM_CHART) \
-		--namespace $(HELM_NAMESPACE) --create-namespace
+		--namespace $(HELM_NAMESPACE) --create-namespace $(HELM_VALUES_ARGS)
 
 .PHONY: k8s-install-remote
-k8s-install-remote: ## Install or upgrade from the published chart in the registry
+k8s-install-remote: ## Install or upgrade from the published chart (optional values=FILE)
 	helm upgrade --install $(HELM_RELEASE) $(HELM_CHART_OCI) \
-		--namespace $(HELM_NAMESPACE) --create-namespace
+		--namespace $(HELM_NAMESPACE) --create-namespace $(HELM_VALUES_ARGS)
 
 .PHONY: k8s-uninstall
 k8s-uninstall: ## Uninstall the deployment
@@ -142,7 +150,7 @@ install-proto-tools: ## Install what generate-proto needs: protoc (via apt if mi
 
 .PHONY: generate-proto
 generate-proto: ## Generate code from protobuf definitions (runs each equipped service's generate-proto.sh)
-	@dirs="$(if $(service),$(service),$(PROTO_SERVICE_DIRS))"; \
+	@dirs="$(if $(services),$(services),$(PROTO_SERVICE_DIRS))"; \
 	if [ -z "$$dirs" ]; then \
 		echo "No generate-proto.sh scripts found under src/*/generate-proto.sh."; \
 		exit 0; \
